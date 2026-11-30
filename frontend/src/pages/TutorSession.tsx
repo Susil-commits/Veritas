@@ -590,12 +590,12 @@ export default function TutorSession() {
           top: '20px',
           right: '20px',
           zIndex: 9999,
-          background: 'linear-gradient(135deg, rgba(22, 101, 52, 0.95), rgba(15, 23, 42, 0.98))',
-          border: '1px solid #34D399',
-          borderRadius: '12px',
-          padding: '10px 18px',
+          background: '#122920',
+          border: '1px solid #22B573',
+          borderRadius: '8px',
+          padding: '10px 16px',
           color: '#FFFFFF',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.5), 0 0 16px rgba(52, 211, 153, 0.3)',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.45)',
           display: 'flex',
           alignItems: 'center',
           gap: '10px',
@@ -651,7 +651,7 @@ export default function TutorSession() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                background: 'linear-gradient(135deg, #7C3AED, #6366F1)',
+                minHeight: '30px',
               }}
               onClick={() => setShowVoiceCompanion(true)}
               title="Enter Socratic Voice Companion Mode"
@@ -824,8 +824,7 @@ export default function TutorSession() {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                background: 'linear-gradient(135deg, #7C3AED, #6366F1)',
-                boxShadow: '0 2px 8px rgba(124, 93, 250, 0.4)',
+                minHeight: '30px',
               }}
               onClick={() => setShowVoiceCompanion(true)}
               title="Enter Socratic Voice Companion Mode"

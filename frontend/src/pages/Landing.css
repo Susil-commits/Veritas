@@ -44,7 +44,6 @@
 
 .navbar-brand:hover {
   opacity: 0.92;
-  transform: translateY(-1px);
 }
 
 /* Sticky header offset for smooth anchor navigation (#demo, #how-it-works, #pipeline, etc.) */
@@ -65,7 +64,6 @@
 
 .brand-icon {
   font-size: 1.3rem;
-  filter: drop-shadow(0 0 8px rgba(124, 93, 250, 0.5));
 }
 
 .brand-name {
@@ -197,8 +195,7 @@
   background: rgba(124, 93, 250, 0.22);
   border-color: var(--violet-light);
   color: #FFFFFF;
-  box-shadow: 0 0 12px rgba(124, 93, 250, 0.3);
-  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .sparkle-accent {
@@ -362,11 +359,8 @@
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, var(--violet-light), var(--amber-light));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
+  color: var(--violet-light);
+  }
 
 .hero-sub {
   max-width: 560px;
@@ -405,8 +399,7 @@
 
 .conn-status--fade-out {
   opacity: 0;
-  transform: translateY(-5px);
-  pointer-events: none;
+pointer-events: none;
 }
 
 .conn-dot {
@@ -424,7 +417,7 @@
 }
 .conn-status--connected .conn-dot {
   background: var(--emerald);
-  box-shadow: 0 0 8px var(--emerald);
+  box-shadow: var(--shadow-sm);
 }
 
 .conn-status--waking_up,
@@ -438,7 +431,7 @@
 .conn-status--sleeping .conn-dot,
 .conn-status--checking .conn-dot {
   background: var(--amber);
-  box-shadow: 0 0 6px var(--amber);
+  box-shadow: var(--shadow-sm);
   animation: pulse 1.5s infinite ease-in-out;
 }
 
@@ -487,8 +480,7 @@
 }
 .stat-card:hover {
   border-color: var(--border-accent);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card);
+box-shadow: var(--shadow-card);
 }
 
 .stat-value {
@@ -535,8 +527,7 @@
 }
 .feature-card:hover {
   border-color: var(--border-accent);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card);
+box-shadow: var(--shadow-card);
 }
 
 .feature-icon { font-size: 2rem; }
@@ -588,14 +579,13 @@
 }
 
 .agent-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-accent);
+border-color: var(--border-accent);
   box-shadow: var(--shadow-card);
 }
 
 .card-highlight {
   border-color: rgba(124, 93, 250, 0.4);
-  background: linear-gradient(135deg, var(--bg-card) 0%, rgba(124, 93, 250, 0.06) 100%);
+  background: var(--bg-card);
 }
 
 .agent-header {
@@ -672,7 +662,7 @@
   height: 6px;
   border-radius: 50%;
   background: var(--violet-light);
-  box-shadow: 0 0 8px var(--violet);
+  box-shadow: var(--shadow-sm);
 }
 
 .pipeline-label {
@@ -710,8 +700,7 @@
 }
 
 .pipeline-step-item:hover {
-  transform: translateY(-1px);
-  border-color: var(--border-accent);
+border-color: var(--border-accent);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
@@ -783,7 +772,6 @@
 
 .citation-card:hover {
   border-color: rgba(52, 211, 153, 0.4);
-  transform: translateY(-2px);
 }
 
 .citation-header {
@@ -846,8 +834,7 @@
 
 .topic-card:hover {
   border-color: var(--border-accent);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card);
+box-shadow: var(--shadow-card);
 }
 
 .topic-card-top {
@@ -1012,7 +999,7 @@
 .auth-logged-in-card {
   background: var(--bg-card);
   border: 1px solid rgba(124, 93, 250, 0.35);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(124, 93, 250, 0.15);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
   border-radius: 20px;
   padding: 2rem;
   display: flex;
@@ -1137,7 +1124,6 @@
 .logged-in-student-code-btn:hover {
   background: rgba(245, 158, 11, 0.22);
   border-color: rgba(245, 158, 11, 0.5);
-  transform: translateY(-1px);
 }
 
 .logged-in-celebration {
@@ -1160,7 +1146,7 @@
   height: 6px;
   border-radius: 50%;
   background: #34D399;
-  box-shadow: 0 0 6px #34D399;
+  box-shadow: var(--shadow-sm);
 }
 
 .logged-in-actions {
@@ -1198,35 +1184,32 @@
 }
 
 .logged-in-portal-btn.primary-portal {
-  background: linear-gradient(135deg, #7C5DFA 0%, #5B21B6 100%);
+  background: #7C5DFA;
   color: #FFFFFF;
   border-color: rgba(167, 139, 250, 0.4);
-  box-shadow: 0 4px 18px rgba(124, 93, 250, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 .logged-in-portal-btn.primary-portal:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(124, 93, 250, 0.6);
+box-shadow: var(--shadow-sm);
   border-color: #A78BFA;
 }
 
 .logged-in-portal-btn.arcade-portal {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(124, 93, 250, 0.14) 100%);
+  background: rgba(6, 182, 212, 0.12);
   border-color: rgba(6, 182, 212, 0.5);
-  box-shadow: 0 4px 16px rgba(6, 182, 212, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 .logged-in-portal-btn.arcade-portal:hover {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.22) 0%, rgba(124, 93, 250, 0.22) 100%);
+  background: rgba(6, 182, 212, 0.22);
   border-color: #38BDF8;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 22px rgba(6, 182, 212, 0.35);
+box-shadow: var(--shadow-sm);
 }
 
 .portal-icon {
   font-size: 1.5rem;
   flex-shrink: 0;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.2));
 }
 
 .portal-text {
@@ -1346,7 +1329,7 @@
   background: #FFFFFF;
   border-radius: 24px;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), 0 4px 16px rgba(124, 93, 250, 0.15);
+  box-shadow: var(--shadow-sm);
   border: 1px solid rgba(255, 255, 255, 0.2);
   text-align: left;
 }
@@ -1592,7 +1575,6 @@
 
 .btn-suggestion-apply:hover {
   background: #1D4ED8;
-  transform: translateY(-1px);
 }
 
 .otp-resend-attempts {
@@ -1660,7 +1642,7 @@
 /* Submit Button */
 .btn-signin-gradient {
   background: #6342E8;
-  background: linear-gradient(135deg, #6E44FF 0%, #5B21B6 100%);
+  background: #6E44FF;
   color: #FFFFFF;
   border: none;
   padding: 14px 20px;
@@ -1669,14 +1651,13 @@
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 8px 20px rgba(99, 66, 232, 0.35);
+  box-shadow: var(--shadow-sm);
   margin-top: 4px;
 }
 
 .btn-signin-gradient:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 24px rgba(99, 66, 232, 0.45);
-  background: linear-gradient(135deg, #7C5DFA 0%, #6342E8 100%);
+box-shadow: var(--shadow-sm);
+  background: #7C5DFA;
 }
 
 .btn-signin-gradient:disabled {
@@ -1844,18 +1825,12 @@
 }
 
 .auth-card-photo-side:hover .photo-side-img {
-  transform: scale(1.04);
 }
 
 .photo-side-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(15, 23, 42, 0.2) 0%,
-    rgba(15, 23, 42, 0.6) 45%,
-    rgba(9, 13, 26, 0.95) 100%
-  );
+  background: var(--bg-card);
   z-index: 2;
 }
 
@@ -1882,7 +1857,6 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: #EDE9FE;
-  backdrop-filter: blur(8px);
 }
 
 .photo-side-title {
@@ -1918,7 +1892,6 @@
   font-size: 0.72rem;
   font-weight: 600;
   color: #F8FAFC;
-  backdrop-filter: blur(6px);
 }
 
 /* ── Standout Modern Auth Enhancements ── */
@@ -2042,7 +2015,6 @@
   background: #EEF2FF;
   border-color: #C7D2FE;
   color: #4338CA;
-  transform: translateY(-1px);
 }
 
 .auth-label-row {
@@ -2205,7 +2177,6 @@
   background: #FFFFFF;
   border-color: #6366F1;
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
-  transform: translateY(-2px);
 }
 
 .otp-digit-input--filled {
@@ -2279,7 +2250,6 @@
 .btn-otp-clear:hover {
   background: rgba(239, 68, 68, 0.18);
   border-color: #EF4444;
-  transform: translateY(-1px);
 }
 
 .btn-otp-change-email {
@@ -2306,7 +2276,6 @@
   background: rgba(255, 255, 255, 0.12);
   color: #0F172A;
   border-color: #94A3B8;
-  transform: translateY(-1px);
 }
 
 [data-theme="dark"] .btn-otp-change-email:hover {
@@ -2326,13 +2295,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-auth-switch-prompt:hover {
   background: #4F46E5;
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.55);
+box-shadow: var(--shadow-sm);
 }
 
 /* Device Tip (Laptop vs Phone) */
@@ -2541,7 +2509,6 @@
 .evaluator-code-btn:hover {
   background: #F3E8FF;
   border-color: #C084FC;
-  transform: translateY(-1px);
 }
 
 .evaluator-code-btn code {
@@ -2646,7 +2613,6 @@
 .trust-item:hover {
   background: var(--bg-elevated);
   border-color: rgba(124, 93, 250, 0.35);
-  transform: translateY(-2px);
 }
 
 .trust-icon {
@@ -2738,7 +2704,7 @@
 }
 [data-theme="light"] .stat-card:hover {
   border-color: rgba(107, 78, 230, 0.35);
-  box-shadow: 0 6px 20px rgba(107, 78, 230, 0.12);
+  box-shadow: var(--shadow-sm);
 }
 [data-theme="light"] .stat-value {
   color: #0F172A;
@@ -2756,7 +2722,7 @@
 }
 [data-theme="light"] .feature-card:hover {
   border-color: rgba(107, 78, 230, 0.3);
-  box-shadow: 0 8px 24px rgba(107, 78, 230, 0.10);
+  box-shadow: var(--shadow-sm);
 }
 [data-theme="light"] .feature-card h3 {
   color: #0F172A;
@@ -2773,7 +2739,7 @@
 }
 [data-theme="light"] .agent-card:hover {
   border-color: rgba(107, 78, 230, 0.3);
-  box-shadow: 0 8px 24px rgba(107, 78, 230, 0.10);
+  box-shadow: var(--shadow-sm);
 }
 [data-theme="light"] .agent-card h3 {
   color: #0F172A;
@@ -2841,7 +2807,7 @@
 }
 [data-theme="light"] .topic-card:hover {
   border-color: rgba(107, 78, 230, 0.35);
-  box-shadow: 0 6px 20px rgba(107, 78, 230, 0.10);
+  box-shadow: var(--shadow-sm);
 }
 [data-theme="light"] .topic-title {
   color: #0F172A;
@@ -2876,7 +2842,7 @@
 [data-theme="light"] .cta-box {
   background: #FFFFFF;
   border: 1px solid rgba(107, 78, 230, 0.2);
-  box-shadow: 0 4px 20px rgba(107, 78, 230, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Research / stats comparison */
@@ -2911,7 +2877,7 @@
   background: rgba(107, 78, 230, 0.16);
   border-color: var(--violet);
   color: var(--violet);
-  box-shadow: 0 0 12px rgba(107, 78, 230, 0.20);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Section headers */
@@ -2982,7 +2948,7 @@
 
 [data-theme="light"] .celebration-dot {
   background: #059669;
-  box-shadow: 0 0 6px rgba(5, 150, 105, 0.5);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .student-id-label {
@@ -3077,14 +3043,14 @@
 
 /* Light Mode Portal Buttons */
 [data-theme="light"] .logged-in-portal-btn.primary-portal {
-  background: linear-gradient(135deg, #6B4EE6 0%, #4F46E5 100%);
+  background: #6B4EE6;
   color: #FFFFFF;
-  box-shadow: 0 4px 16px rgba(107, 78, 230, 0.25);
+  box-shadow: var(--shadow-sm);
   border-color: rgba(107, 78, 230, 0.4);
 }
 
 [data-theme="light"] .logged-in-portal-btn.primary-portal:hover {
-  box-shadow: 0 8px 24px rgba(107, 78, 230, 0.38);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .logged-in-portal-btn.arcade-portal {

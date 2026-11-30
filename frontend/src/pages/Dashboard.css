@@ -58,7 +58,7 @@
 }
 
 .dash-hero-card {
-  background: linear-gradient(135deg, #131A30 0%, #19223F 100%);
+  background: #131A30;
   border: 1px solid rgba(124, 93, 250, 0.28);
   border-radius: var(--radius-xl, 20px);
   padding: 2rem 2.25rem;
@@ -78,17 +78,7 @@
   box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05);
 }
 
-.dash-hero-card::before {
-  content: '';
-  position: absolute;
-  top: -40%;
-  right: -10%;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(167, 139, 250, 0.18) 0%, transparent 70%);
-  pointer-events: none;
-}
+
 
 .dash-hero-profile-group {
   display: flex;
@@ -104,11 +94,10 @@
   transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
   border-radius: 50%;
   padding: 4px;
-  background: linear-gradient(135deg, var(--violet), var(--indigo));
-  box-shadow: 0 4px 20px rgba(124, 93, 250, 0.4);
+  background: var(--violet);
+  box-shadow: var(--shadow-sm);
 }
 .dash-hero-avatar-wrapper:hover {
-  transform: scale(1.05);
 }
 
 .dash-hero-meta {
@@ -129,9 +118,7 @@
   font-size: 1.85rem;
   font-weight: 800;
   font-family: var(--font-display, inherit);
-  background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
   letter-spacing: -0.02em;
 }
 
@@ -164,7 +151,6 @@
 }
 .dash-id-pill:hover {
   background: rgba(245, 158, 11, 0.25);
-  transform: translateY(-1px);
 }
 
 .dash-hero-actions {
@@ -178,7 +164,7 @@
   font-weight: 700;
   padding: 12px 24px;
   border-radius: 12px;
-  box-shadow: 0 4px 18px rgba(124, 93, 250, 0.35);
+  box-shadow: var(--shadow-sm);
 }
 
 .dash-arcade-cta-btn {
@@ -220,8 +206,7 @@
   transition: transform 0.2s ease, border-color 0.2s ease;
 }
 .metric-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(124, 93, 250, 0.35);
+border-color: rgba(124, 93, 250, 0.35);
 }
 
 .metric-card-top {
@@ -280,7 +265,7 @@
 }
 .metric-mini-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--violet), var(--indigo));
+  background: var(--violet);
   border-radius: 999px;
   transition: width 0.6s ease;
 }
@@ -369,7 +354,7 @@
   background: var(--violet);
   border-color: var(--violet);
   color: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(124, 93, 250, 0.35);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ── Skill Cards ── */
@@ -461,9 +446,9 @@
   border-radius: 999px;
   transition: width 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.skill-card--strong  .skill-bar-fill { background: linear-gradient(90deg, #10B981, #059669); }
-.skill-card--developing .skill-bar-fill { background: linear-gradient(90deg, #F59E0B, #D97706); }
-.skill-card--weak    .skill-bar-fill { background: linear-gradient(90deg, #F43F5E, #E11D48); }
+.skill-card--strong  .skill-bar-fill { background: #10B981; }
+.skill-card--developing .skill-bar-fill { background: #F59E0B; }
+.skill-card--weak    .skill-bar-fill { background: #F43F5E; }
 
 .skill-card-footer {
   display: flex;
@@ -757,16 +742,14 @@
 }
 
 [data-theme="light"] .dash-hero-card {
-  background: linear-gradient(135deg, #EDE9FE 0%, #F5F3FF 100%);
+  background: #EDE9FE;
   border: 1px solid #DDD6FE;
-  box-shadow: 0 8px 24px rgba(107, 78, 230, 0.12);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .dash-hero-title {
-  background: linear-gradient(135deg, #1E1B4B 0%, #4338CA 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
+  color: var(--text-primary);
+  }
 
 [data-theme="light"] .dash-hero-subtitle {
   color: #475569;

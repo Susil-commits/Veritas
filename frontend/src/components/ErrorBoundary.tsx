@@ -55,42 +55,26 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: '#090C19',
-            color: '#F0F4FF',
+            backgroundColor: 'var(--bg-base, #0B0D12)',
+            color: 'var(--text-primary, #F3F4F6)',
             fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
             padding: '2rem',
             position: 'relative',
             overflow: 'hidden',
           }}
         >
-          {/* Subtle glow background */}
-          <div
-            style={{
-              position: 'absolute',
-              width: '400px',
-              height: '400px',
-              borderRadius: '50%',
-              background: 'radial-gradient(circle, rgba(124, 93, 250, 0.15) 0%, transparent 70%)',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              pointerEvents: 'none',
-            }}
-          />
 
           <div
             style={{
               position: 'relative',
-              maxWidth: '540px',
+              maxWidth: '520px',
               width: '100%',
-              backgroundColor: 'rgba(22, 29, 54, 0.85)',
-              backdropFilter: 'blur(20px)',
-              WebkitBackdropFilter: 'blur(20px)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '20px',
-              padding: '2.5rem',
+              backgroundColor: 'var(--bg-card, #151922)',
+              border: '1px solid var(--border-strong, rgba(255, 255, 255, 0.14))',
+              borderRadius: '10px',
+              padding: '2.25rem',
               textAlign: 'center',
-              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(124, 93, 250, 0.15)',
+              boxShadow: '0 10px 28px rgba(0, 0, 0, 0.5)',
             }}
           >
             {/* Icon Badge */}
@@ -99,12 +83,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                width: '64px',
-                height: '64px',
-                borderRadius: '16px',
-                background: 'linear-gradient(135deg, rgba(248, 113, 113, 0.15), rgba(245, 166, 35, 0.15))',
-                border: '1px solid rgba(248, 113, 113, 0.3)',
-                fontSize: '28px',
+                width: '56px',
+                height: '56px',
+                borderRadius: '8px',
+                background: 'rgba(229, 83, 83, 0.12)',
+                border: '1px solid rgba(229, 83, 83, 0.32)',
+                fontSize: '26px',
                 marginBottom: '1.25rem',
               }}
             >
@@ -114,11 +98,11 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             <h2
               style={{
                 fontFamily: "'Space Grotesk', system-ui, sans-serif",
-                fontSize: '1.75rem',
+                fontSize: '1.65rem',
                 fontWeight: 700,
                 letterSpacing: '-0.02em',
                 marginBottom: '0.75rem',
-                color: '#F0F4FF',
+                color: '#F3F4F6',
               }}
             >
               Something went wrong
@@ -126,10 +110,10 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
             <p
               style={{
-                color: '#9BA8C8',
-                fontSize: '0.95rem',
+                color: '#9CA3AF',
+                fontSize: '0.94rem',
                 lineHeight: 1.6,
-                marginBottom: '2rem',
+                marginBottom: '1.75rem',
               }}
             >
               Veritas caught an unhandled interface exception. Your session and learning progress are safe.
@@ -147,21 +131,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             >
               <button
                 onClick={this.handleReload}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '10px 22px',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(135deg, #7C5DFA, #4F6EF7)',
-                  color: '#FFFFFF',
-                  fontWeight: 600,
-                  fontSize: '0.9rem',
-                  border: 'none',
-                  cursor: 'pointer',
-                  boxShadow: '0 4px 20px rgba(124, 93, 250, 0.35)',
-                  transition: 'all 0.2s ease',
-                }}
+                className="btn btn-primary"
               >
                 🔄 Reload App
               </button>

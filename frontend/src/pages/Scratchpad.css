@@ -98,7 +98,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--violet, #7C5DFA);
-  box-shadow: 0 0 6px var(--violet, #7C5DFA);
+  box-shadow: var(--shadow-sm);
 }
 
 .scratchpad-header-right {
@@ -179,7 +179,7 @@
 
 .diff-dot.active {
   background: var(--amber, #F59E0B);
-  box-shadow: 0 0 6px rgba(245, 158, 11, 0.5);
+  box-shadow: var(--shadow-sm);
 }
 
 .problem-toggle-btn {
@@ -251,14 +251,13 @@
   padding: 7px 18px;
   font-size: 0.86rem;
   font-weight: 700;
-  background: linear-gradient(135deg, var(--violet, #7C5DFA), #4F46E5);
-  box-shadow: 0 4px 14px rgba(124, 93, 250, 0.35);
+  background: var(--violet, #7C5DFA);
+  box-shadow: var(--shadow-sm);
   transition: all 180ms ease;
 }
 
 .check-steps-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(124, 93, 250, 0.5);
+box-shadow: var(--shadow-sm);
 }
 
 /* ── Error Banner ────────────────────────────────────────────────────── */

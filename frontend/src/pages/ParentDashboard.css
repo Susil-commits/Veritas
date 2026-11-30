@@ -93,7 +93,7 @@
   height: 6px;
   border-radius: 50%;
   background: #34D399;
-  box-shadow: 0 0 6px rgba(52, 211, 153, 0.6);
+  box-shadow: var(--shadow-sm);
 }
 
 .synthetic-demo-pill {
@@ -162,7 +162,7 @@
 .live-pulse-badge--active {
   background: rgba(52, 211, 153, 0.25);
   border-color: var(--emerald);
-  box-shadow: 0 0 12px rgba(52, 211, 153, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 .pulse-dot {
@@ -170,7 +170,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 8px var(--emerald);
+  box-shadow: var(--shadow-sm);
   animation: pulse 1.8s infinite ease-in-out;
 }
 
@@ -201,7 +201,6 @@
 .parent-user-pill--interactive:hover {
   background: rgba(124, 93, 250, 0.15);
   border-color: rgba(124, 93, 250, 0.4);
-  transform: translateY(-1px);
 }
 
 [data-theme="light"] .parent-user-pill--interactive:hover {
@@ -360,7 +359,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.10) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background: rgba(255, 255, 255, 0.04);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
   flex-shrink: 0;
@@ -368,7 +367,7 @@
 
 .skeleton-line {
   border-radius: 6px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.10) 50%, rgba(255, 255, 255, 0.04) 75%);
+  background: rgba(255, 255, 255, 0.04);
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.8s ease-in-out infinite;
 }
@@ -417,7 +416,7 @@
   height: 14px;
   border-radius: 50%;
   background: var(--violet);
-  box-shadow: 0 0 16px rgba(124, 93, 250, 0.8);
+  box-shadow: var(--shadow-sm);
   animation: pulse-glow 2s ease-in-out infinite;
 }
 
@@ -479,13 +478,12 @@
 .child-card:hover {
   background: var(--bg-elevated);
   border-color: rgba(124, 93, 250, 0.4);
-  transform: translateY(-2px);
 }
 
 .child-card--active {
   background: var(--bg-elevated);
   border-color: var(--violet);
-  box-shadow: 0 4px 16px rgba(124, 93, 250, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .child-card-header {
@@ -551,14 +549,14 @@
 
 /* Inactivity Alert Banner */
 .alert-banner {
-  background: linear-gradient(135deg, rgba(245, 166, 35, 0.15) 0%, rgba(239, 68, 68, 0.15) 100%);
+  background: rgba(245, 166, 35, 0.15);
   border: 1px solid rgba(245, 166, 35, 0.35);
   border-radius: 14px;
   padding: 1.25rem 1.5rem;
   display: flex;
   align-items: center;
   gap: 1.25rem;
-  box-shadow: 0 4px 20px rgba(245, 166, 35, 0.1);
+  box-shadow: var(--shadow-sm);
 }
 
 .alert-icon-box {
@@ -857,8 +855,7 @@
 }
 
 .activity-kpi-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(124, 93, 250, 0.4);
+border-color: rgba(124, 93, 250, 0.4);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
@@ -991,7 +988,7 @@
   background: var(--violet);
   border-color: var(--violet);
   color: #FFFFFF;
-  box-shadow: 0 0 12px rgba(124, 93, 250, 0.3);
+  box-shadow: var(--shadow-sm);
 }
 
 .history-tab-pane {
@@ -1130,17 +1127,17 @@
 
 .dot-login {
   background: #34D399;
-  box-shadow: 0 0 8px rgba(52, 211, 153, 0.6);
+  box-shadow: var(--shadow-sm);
 }
 
 .dot-logout {
   background: #F87171;
-  box-shadow: 0 0 8px rgba(248, 113, 113, 0.6);
+  box-shadow: var(--shadow-sm);
 }
 
 .dot-questions {
   background: #818CF8;
-  box-shadow: 0 0 8px rgba(129, 140, 248, 0.6);
+  box-shadow: var(--shadow-sm);
 }
 
 .time-meta {
@@ -1198,7 +1195,6 @@
 .arcade-game-card:hover {
   background: var(--bg-elevated);
   border-color: rgba(124, 93, 250, 0.35);
-  transform: translateY(-2px);
 }
 
 .arcade-game-card--locked {
@@ -1517,8 +1513,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(8px);
-  display: flex;
+display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
@@ -1886,7 +1881,7 @@
 [data-theme="light"] .skill-item:hover {
   background: #FFFFFF;
   border-color: rgba(107, 78, 230, 0.3);
-  box-shadow: 0 4px 16px rgba(107, 78, 230, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 [data-theme="light"] .session-date {
   color: var(--text-muted);
@@ -1903,7 +1898,7 @@
 [data-theme="light"] .event-history-item:hover {
   background: #FFFFFF;
   border-color: rgba(124, 93, 250, 0.3);
-  box-shadow: 0 2px 8px rgba(124, 93, 250, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .history-column h4,
@@ -1952,7 +1947,7 @@
 [data-theme="light"] .arcade-game-card:hover {
   background: #FFFFFF;
   border-color: rgba(107, 78, 230, 0.3);
-  box-shadow: 0 4px 14px rgba(107, 78, 230, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .kpi-value,
@@ -1987,7 +1982,7 @@
 
 [data-theme="light"] .skeleton-avatar,
 [data-theme="light"] .skeleton-line {
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.05) 25%, rgba(0, 0, 0, 0.10) 50%, rgba(0, 0, 0, 0.05) 75%);
+  background: rgba(0, 0, 0, 0.05);
   background-size: 200% 100%;
 }
 

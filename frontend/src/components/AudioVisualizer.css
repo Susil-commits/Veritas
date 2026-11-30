@@ -16,14 +16,14 @@
   background: rgba(124, 93, 250, 0.16);
   border: 1px solid rgba(124, 93, 250, 0.35);
   color: #c4b5fd;
-  box-shadow: 0 0 20px rgba(124, 93, 250, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .audio-visualizer-container.listening {
   background: rgba(239, 68, 68, 0.16);
   border: 1px solid rgba(239, 68, 68, 0.35);
   color: #fca5a5;
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .audio-visualizer-icon {
@@ -107,14 +107,14 @@
   background: rgba(107, 78, 230, 0.12);
   border-color: rgba(107, 78, 230, 0.35);
   color: #5B21B6;
-  box-shadow: 0 2px 10px rgba(107, 78, 230, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .audio-visualizer-container.listening {
   background: rgba(239, 68, 68, 0.12);
   border-color: rgba(239, 68, 68, 0.35);
   color: #DC2626;
-  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .audio-stop-btn {

@@ -4,8 +4,7 @@
   inset: 0;
   z-index: 10000;
   background: rgba(10, 15, 30, 0.75);
-  backdrop-filter: blur(8px);
-  display: flex;
+display: flex;
   align-items: center;
   justify-content: center;
   padding: 1rem;
@@ -25,10 +24,10 @@
   width: 100%;
   max-width: 440px;
   background: #0F172A;
-  background: linear-gradient(180deg, #1E1B4B 0%, #0F172A 100%);
+  background: #1E1B4B;
   border: 1px solid rgba(239, 68, 68, 0.35);
   border-radius: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 35px rgba(239, 68, 68, 0.15);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   display: flex;
   flex-direction: column;
   padding: 1.5rem 1.75rem;
@@ -47,9 +46,9 @@
 }
 
 [data-theme="light"] .logout-modal-card {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+  background: #FFFFFF;
   border-color: rgba(239, 68, 68, 0.3);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15), 0 0 20px rgba(239, 68, 68, 0.08);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
 .logout-modal-header {
@@ -198,8 +197,7 @@
 .logout-btn-confirm:hover:not(:disabled) {
   background: #B91C1C;
   border-color: #DC2626;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
+box-shadow: 0 6px 18px rgba(220, 38, 38, 0.45);
 }
 
 .logout-btn-confirm:disabled {

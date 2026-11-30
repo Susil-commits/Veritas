@@ -90,7 +90,6 @@
 }
 
 .problem-action-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .problem-action-btn--skip {
@@ -104,7 +103,7 @@
 }
 
 .problem-solved-banner {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(99, 102, 241, 0.14));
+  background: rgba(16, 185, 129, 0.16);
   border: 1px solid rgba(52, 211, 153, 0.4);
   border-radius: 12px;
   padding: 12px 16px;
@@ -112,7 +111,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2), 0 0 12px rgba(52, 211, 153, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
   animation: fadein 0.3s ease-out;
 }
 
@@ -200,7 +199,6 @@
 .btn-advance-problem:hover:not(:disabled) {
   background: rgba(99, 102, 241, 0.24);
   border-color: #818cf8;
-  transform: translateY(-1px);
 }
 
 .btn-advance-problem:disabled {
@@ -276,7 +274,7 @@
 }
 
 .chat-bubble.student .bubble-text {
-  background: linear-gradient(135deg, var(--violet), var(--indigo));
+  background: var(--violet);
   border-bottom-right-radius: 4px;
   color: white;
 }
@@ -377,7 +375,6 @@
 .btn-hint:hover:not(:disabled) {
   background: rgba(245, 158, 11, 0.22);
   border-color: var(--amber);
-  transform: translateY(-1px);
 }
 
 .btn-hint:disabled {
@@ -404,7 +401,6 @@
   background: rgba(239, 68, 68, 0.22);
   border-color: #f87171;
   color: #fff;
-  transform: translateY(-1px);
 }
 
 /* ── Quick Mathpad & Socratic Inquiry Toolbar ── */
@@ -442,7 +438,6 @@
 .mathpad-sym-btn:hover {
   background: var(--bg-elevated);
   border-color: var(--violet);
-  transform: translateY(-1px);
 }
 
 .inquiry-chip-row {
@@ -471,7 +466,6 @@
   background: rgba(124, 93, 250, 0.22);
   border-color: var(--violet);
   color: #fff;
-  transform: translateY(-1px);
 }
 
 /* ── Input Area ── */
@@ -543,7 +537,7 @@
   height: 8px;
   border-radius: 50%;
   background: var(--emerald);
-  box-shadow: 0 0 10px var(--emerald);
+  box-shadow: var(--shadow-sm);
   animation: pulse 1.8s infinite ease-in-out;
 }
 
@@ -613,7 +607,6 @@
 
 .btn-danger-action:hover:not(:disabled) {
   background: #B91C1C;
-  transform: translateY(-1px);
 }
 
 /* ── Mobile Navigation Bar & Tabs ── */
@@ -707,7 +700,7 @@
     height: 6px;
     border-radius: 50%;
     background: var(--amber);
-    box-shadow: 0 0 8px var(--amber);
+    box-shadow: var(--shadow-sm);
   }
 
   /* Hide tabs that are not currently active on mobile */
@@ -1026,7 +1019,7 @@
 }
 
 [data-theme="light"] .problem-solved-banner {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(99, 102, 241, 0.08));
+  background: rgba(16, 185, 129, 0.12);
   border-color: rgba(16, 185, 129, 0.35);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
 }

@@ -1,0 +1,199 @@
+/* ── Global Matte Hardening & Responsive Layout Guardrails ─────────────────
+   Enforces solid tactile controls, strict flex/grid containment, crisp borders,
+   accessible focus rings, and zero glossy/neon decoration across all routes.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* 1. Strict Flex/Grid Overflow Containment */
+.session-layout > *,
+.session-main,
+.session-sidebar,
+.session-mastery,
+.chat-messages,
+.bubble-body,
+.dash-hero-profile-group,
+.dash-hero-meta,
+.parent-main > *,
+.scratchpad-content > *,
+.arcade-main > *,
+.landing-section > * {
+  min-width: 0;
+}
+
+.chat-bubble,
+.bubble-text,
+.problem-text,
+.trace-summary-line,
+.trace-id-label {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 2. Tabular Numeric Precision */
+.stat-value,
+.kpi-value,
+.dash-stat-value,
+.trace-latency,
+.bkt-prob-val,
+.mastery-pct,
+.badge {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Consistent Tactile Button Discipline Across Specialized Action Buttons */
+.problem-action-btn,
+.btn-advance-problem,
+.btn-hint,
+.btn-stop-speaking,
+.arcade-back-btn,
+.btn-play-game,
+.arena-finish-btn,
+.mode-toggle-btn,
+.scratchpad-back-btn,
+.logout-btn-cancel,
+.logout-btn-confirm,
+.mobile-tab-btn,
+.mode-tab-btn {
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition), opacity var(--transition);
+}
+
+.problem-action-btn:focus-visible,
+.btn-advance-problem:focus-visible,
+.arcade-back-btn:focus-visible,
+.btn-play-game:focus-visible,
+.plasma-bubble-btn:focus-visible,
+.scratchpad-back-btn:focus-visible,
+.mobile-tab-btn:focus-visible,
+.mode-tab-btn:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+
+/* Flatten specialized segmented controls into clean architectural tabs */
+.work-mode-tabs {
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  background: var(--bg-input);
+  border: 1px solid var(--border-strong);
+}
+
+.mode-tab-btn {
+  border-radius: var(--radius-sm);
+}
+
+.mode-tab-btn.active {
+  box-shadow: none;
+}
+
+/* Flatten arcade interactive answer tiles & orbs to tactile matte finish */
+.plasma-bubble-btn {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.plasma-bubble-btn:hover:not(:disabled) {
+  border-color: var(--violet);
+  background: var(--bg-elevated);
+}
+
+[data-theme="light"] .plasma-bubble-btn {
+  background: #FFFFFF;
+  color: #111827;
+  border-color: rgba(17, 24, 39, 0.16);
+}
+
+[data-theme="light"] .plasma-bubble-btn:hover:not(:disabled) {
+  background: #F3F4F6;
+  border-color: var(--violet);
+}
+
+/* 4. Solid Matte Overlays & Dialog Bounds */
+.logout-modal-overlay,
+.avatar-modal-overlay,
+.report-modal-overlay,
+.lab-modal-overlay,
+.dag-modal-overlay,
+.warmup-overlay,
+.game-over-overlay,
+.reset-modal-overlay {
+  background: rgba(9, 11, 16, 0.78);
+  padding: 16px;
+}
+
+.logout-modal-card,
+.avatar-modal-card,
+.report-modal-card,
+.lab-modal-card,
+.dag-modal-card,
+.game-over-modal,
+.reset-confirm-modal,
+.reset-modal-card {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* 5. Sticky Matte Headers Without Glass Blur */
+.dash-header,
+.parent-navbar,
+.arcade-navbar,
+.scratchpad-header,
+.landing-navbar {
+  background: var(--bg-surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+[data-theme="light"] .dash-header,
+[data-theme="light"] .parent-navbar,
+[data-theme="light"] .arcade-navbar,
+[data-theme="light"] .scratchpad-header,
+[data-theme="light"] .landing-navbar {
+  background: #FFFFFF;
+  border-color: rgba(17, 24, 39, 0.10);
+}
+
+/* 6. Responsive Table & Header Hardening */
+.parent-table-scroll,
+.audit-table-scroll,
+.enterprise-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .dash-header,
+  .parent-navbar,
+  .arcade-navbar,
+  .scratchpad-header {
+    padding: 0.65rem 1rem;
+    flex-wrap: wrap;
+    gap: 8px;
+    height: auto;
+  }
+
+  .dash-hero-container,
+  .scratchpad-content {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .dash-hero-profile-group {
+    min-width: 0;
+  }
+}
+
+/* 7. Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

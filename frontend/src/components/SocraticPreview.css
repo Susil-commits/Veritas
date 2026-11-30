@@ -61,7 +61,7 @@
   background: var(--bg-elevated);
   border-color: var(--violet);
   color: var(--text-primary);
-  box-shadow: 0 0 16px rgba(124, 93, 250, 0.2);
+  box-shadow: var(--shadow-sm);
 }
 
 .tab-topic {
@@ -287,7 +287,7 @@
 [data-theme="light"] .socratic-preview-card {
   background: #FFFFFF;
   border-color: rgba(107, 78, 230, 0.22);
-  box-shadow: 0 10px 30px rgba(107, 78, 230, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .preview-sub {
@@ -310,7 +310,7 @@
 [data-theme="light"] .scenario-tab.active {
   background: rgba(107, 78, 230, 0.08);
   border-color: var(--violet);
-  box-shadow: 0 2px 14px rgba(107, 78, 230, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .tab-topic {
@@ -384,7 +384,7 @@
 [data-theme="light"] .tutor-col {
   background: #FAF8FF;
   border-color: rgba(107, 78, 230, 0.2);
-  box-shadow: 0 2px 12px rgba(107, 78, 230, 0.05);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .tutor-thought-box {
@@ -406,7 +406,7 @@
   background: #FFFFFF;
   border: 1px solid rgba(16, 168, 122, 0.3);
   border-left: 4px solid var(--emerald);
-  box-shadow: 0 4px 16px rgba(16, 168, 122, 0.1), 0 1px 3px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .prompt-tag {

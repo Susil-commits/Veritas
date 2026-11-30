@@ -4,8 +4,7 @@
   position: fixed;
   inset: 0;
   background: rgba(10, 15, 30, 0.88);
-  backdrop-filter: blur(10px);
-  z-index: 1060;
+z-index: 1060;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,7 +22,7 @@
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 25px 65px -15px rgba(0, 0, 0, 0.8), 0 0 35px rgba(124, 93, 250, 0.2);
+  box-shadow: 0 25px 65px -15px rgba(0, 0, 0, 0.8);
   color: #F8FAFC;
   overflow: hidden;
   position: relative;
@@ -46,7 +45,7 @@
 }
 
 .eval-badge {
-  background: linear-gradient(135deg, #7C3AED, #6366F1);
+  background: #7C3AED;
   color: #FFFFFF;
   font-size: 0.72rem;
   font-weight: 800;
@@ -188,7 +187,7 @@
 }
 
 .eval-run-btn {
-  background: linear-gradient(135deg, #7C3AED, #6366F1);
+  background: #7C3AED;
   border: none;
   color: #FFFFFF;
   font-weight: 700;
@@ -314,14 +313,14 @@
   border: 2px solid #EF4444;
   background: rgba(239, 68, 68, 0.15);
   border-radius: 6px;
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.5);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   animation: pulse-reticle 2s infinite ease-in-out;
 }
 
 @keyframes pulse-reticle {
   0%, 100% { border-color: #EF4444; }
-  50% { border-color: #F87171; box-shadow: 0 0 18px rgba(239, 68, 68, 0.8); }
+  50% { border-color: #F87171; box-shadow: var(--shadow-sm); }
 }
 
 .eval-reticle-label {
@@ -411,7 +410,7 @@
 .eval-candidate-card--matched {
   background: rgba(124, 93, 250, 0.15);
   border-color: #818CF8;
-  box-shadow: 0 0 14px rgba(129, 140, 248, 0.2);
+  box-shadow: var(--shadow-sm);
 }
 
 .eval-candidate-meta {
@@ -541,7 +540,7 @@
 [data-theme="light"] .eval-candidate-card--matched {
   background: rgba(107, 78, 230, 0.10);
   border-color: #6B4EE6;
-  box-shadow: 0 0 14px rgba(107, 78, 230, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 [data-theme="light"] .eval-candidate-title {

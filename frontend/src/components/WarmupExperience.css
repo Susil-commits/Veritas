@@ -5,9 +5,7 @@
   inset: 0;
   z-index: 9999;
   background: rgba(9, 12, 25, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  display: flex;
+display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.25rem;
@@ -18,7 +16,7 @@
   max-width: 620px;
   background: rgba(21, 27, 48, 0.95);
   border: 1px solid rgba(124, 93, 250, 0.35);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 35px rgba(124, 93, 250, 0.2);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   border-radius: 24px;
   overflow: hidden;
   position: relative;
@@ -47,7 +45,7 @@
   height: 10px;
   border-radius: 50%;
   background: #34D399;
-  box-shadow: 0 0 10px #34D399;
+  box-shadow: var(--shadow-sm);
   animation: pulse-dot 1.8s infinite ease-in-out;
 }
 
@@ -139,7 +137,7 @@
 
 .game-progress-bar-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--indigo) 0%, var(--violet) 100%);
+  background: var(--indigo);
   border-radius: 4px;
   transition: width 0.3s ease;
 }
@@ -167,8 +165,7 @@
   font-weight: 800;
   letter-spacing: 0.03em;
   color: #FFFFFF;
-  text-shadow: 0 0 20px rgba(124, 93, 250, 0.5);
-  padding: 0.8rem 1.4rem;
+padding: 0.8rem 1.4rem;
   background: rgba(14, 18, 36, 0.7);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 16px;
@@ -201,8 +198,7 @@
 .student-opt-btn:hover:not(:disabled) {
   background: rgba(124, 93, 250, 0.2);
   border-color: var(--violet);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(124, 93, 250, 0.25);
+box-shadow: var(--shadow-sm);
 }
 
 .opt-letter {
@@ -221,7 +217,7 @@
   background: rgba(52, 211, 153, 0.25) !important;
   border-color: #34D399 !important;
   color: #A7F3D0 !important;
-  box-shadow: 0 0 18px rgba(52, 211, 153, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 .student-opt-btn.opt--incorrect {
@@ -333,9 +329,9 @@
   bottom: 1rem;
   left: 1rem;
   right: 1rem;
-  background: linear-gradient(135deg, rgba(22, 101, 52, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+  background: rgba(22, 101, 52, 0.95);
   border: 1px solid #34D399;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(52, 211, 153, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   border-radius: 16px;
   padding: 0.85rem 1.1rem;
   display: flex;
@@ -387,7 +383,6 @@
 
 .btn-ready-skip:hover {
   background: #6EE7B7;
-  transform: translateY(-1px);
 }
 
 .btn-ready-finish {
@@ -532,7 +527,7 @@
 }
 
 .btn-warmup-primary {
-  background: linear-gradient(135deg, var(--indigo) 0%, var(--violet) 100%);
+  background: var(--indigo);
   color: #FFFFFF;
   border: none;
   border-radius: 12px;
@@ -544,8 +539,7 @@
 }
 
 .btn-warmup-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(124, 93, 250, 0.35);
+box-shadow: var(--shadow-sm);
 }
 
 .btn-warmup-ghost {

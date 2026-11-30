@@ -149,9 +149,9 @@
 }
 
 .dag-decay-btn--active {
-  background: linear-gradient(135deg, rgba(124, 93, 250, 0.85), rgba(99, 102, 241, 0.95));
+  background: rgba(124, 93, 250, 0.85);
   color: #FFFFFF;
-  box-shadow: 0 2px 8px rgba(124, 93, 250, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ── VIEW 1: Journey Path (Sidebar-Optimized) ── */
@@ -233,18 +233,17 @@
 .dag-skill-item:hover {
   background: rgba(255, 255, 255, 0.07);
   border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-1px);
 }
 
 .dag-skill-item--selected {
   background: rgba(129, 140, 248, 0.12) !important;
   border-color: rgba(129, 140, 248, 0.5) !important;
-  box-shadow: 0 0 10px rgba(129, 140, 248, 0.15);
+  box-shadow: var(--shadow-sm);
 }
 
 .dag-skill-item--active-focus {
   border-color: #818CF8 !important;
-  box-shadow: 0 0 12px rgba(129, 140, 248, 0.25);
+  box-shadow: var(--shadow-sm);
 }
 
 .dag-skill-top {
@@ -377,7 +376,6 @@
   width: 100%;
   height: auto;
   max-height: 440px;
-  filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.35));
 }
 
 .dag-level-line {
@@ -403,7 +401,6 @@
 .dag-edge--active {
   stroke: #818CF8;
   stroke-width: 3.2;
-  filter: drop-shadow(0 0 6px rgba(129, 140, 248, 0.8));
 }
 
 .dag-edge--deficit {
@@ -411,7 +408,6 @@
   stroke-width: 3.5;
   stroke-dasharray: 6 3;
   animation: dag-dash-flow 1s linear infinite;
-  filter: drop-shadow(0 0 8px rgba(248, 113, 113, 0.8));
 }
 
 @keyframes dag-dash-flow {
@@ -430,7 +426,6 @@
 }
 
 .dag-node:hover {
-  transform: scale(1.08);
 }
 
 .dag-node-circle {
@@ -439,7 +434,6 @@
 
 .dag-node--selected .dag-node-circle {
   stroke-width: 4 !important;
-  filter: drop-shadow(0 0 14px currentColor);
 }
 
 .dag-node-text-code {
@@ -596,8 +590,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(16px);
-  z-index: 10000;
+z-index: 10000;
   display: flex;
   justify-content: center;
   align-items: center;

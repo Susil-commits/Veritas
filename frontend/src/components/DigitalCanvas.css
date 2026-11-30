@@ -56,17 +56,17 @@
   background: var(--violet, #7c5dfa);
   color: #ffffff;
   border-color: var(--violet-light, #9d7eff);
-  box-shadow: 0 0 12px rgba(124, 93, 250, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 .canvas-tool-btn.demo-btn {
-  background: linear-gradient(135deg, rgba(124, 93, 250, 0.25), rgba(79, 110, 247, 0.25));
+  background: rgba(124, 93, 250, 0.25);
   border-color: rgba(124, 93, 250, 0.4);
   color: #c4b5fd;
 }
 
 .canvas-tool-btn.demo-btn:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(124, 93, 250, 0.4), rgba(79, 110, 247, 0.4));
+  background: rgba(124, 93, 250, 0.4);
   color: #ffffff;
 }
 
@@ -104,7 +104,7 @@
 
 .color-dot.selected {
   border-color: #ffffff;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+  box-shadow: var(--shadow-sm);
   transform: scale(1.1);
 }
 

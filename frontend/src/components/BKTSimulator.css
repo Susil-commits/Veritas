@@ -213,16 +213,16 @@
 }
 
 .bkt-progress-bar-fill.emerging {
-  background: linear-gradient(90deg, #f87171, #fb923c);
+  background: #f87171;
 }
 
 .bkt-progress-bar-fill.developing {
-  background: linear-gradient(90deg, #fb923c, #fbbf24);
+  background: #fb923c;
 }
 
 .bkt-progress-bar-fill.mastered {
-  background: linear-gradient(90deg, #34d399, #10b981);
-  box-shadow: 0 0 14px rgba(52, 211, 153, 0.6);
+  background: #34d399;
+  box-shadow: var(--shadow-sm);
 }
 
 .gauge-scale-ticks {
@@ -271,8 +271,7 @@
 }
 
 .sim-action-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
 
 .sim-action-btn.correct-independent:hover {
