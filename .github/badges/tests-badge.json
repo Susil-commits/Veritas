@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "tests",
-  "message": "CI pending",
-  "color": "lightgrey"
+  "message": "20/20 suites \u00b7 11 vitest \u00b7 1 E2E spec passing",
+  "color": "brightgreen"
 }
