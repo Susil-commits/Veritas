@@ -69,4 +69,26 @@ describe('ThinkingTrace structured node telemetry', () => {
       expect(screen.getByText('prob-42')).toBeTruthy()
     })
   })
+
+  it('renders null latency when latency_ms is missing instead of hardcoding 0.0ms', () => {
+    render(
+      <ThinkingTrace
+        isActive={false}
+        steps={[
+          {
+            trace_id: 'tr_null_lat',
+            node: 'safety_boundary',
+            tool: 'tier1_filter',
+            latency_ms: null,
+            status: 'ok',
+            summary: 'Safety boundary pipeline passed',
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByText('safety_boundary')).toBeTruthy()
+    expect(screen.getByText('null')).toBeTruthy()
+    expect(screen.queryByText('0.0ms')).toBeNull()
+  })
 })

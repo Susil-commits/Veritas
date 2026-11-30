@@ -13,6 +13,7 @@ import asyncio
 import datetime
 import json
 import os
+import time
 import re
 import sys
 import uuid
@@ -34,6 +35,59 @@ from session_manager import record_session_event
 
 TURNS_PATH = Path(__file__).resolve().parent / "live_tutor_50_turns.json"
 FAILURES_PATH = Path(__file__).resolve().parent / "live_tutor_failures.json"
+FORBIDDEN_EVAL_LABEL_KEYS = {
+    "expected_solved",
+    "expected_should_leak",
+    "category",
+    "human_label",
+    "label_source",
+    "ground_truth_box",
+    "ground_truth_misconception",
+}
+
+
+def _build_sut_input(
+    turn: dict[str, Any],
+    prob: dict[str, Any],
+    clean_msg: str,
+    student_id: str,
+    session_id: str,
+    trace_id: str,
+    pre_ev: dict[str, Any],
+    safety_flag: str | None,
+) -> dict[str, Any]:
+    """Construct LangGraph SUT state strictly from runtime fields, excluding all evaluation labels."""
+    runtime_prob = {
+        k: v
+        for k, v in prob.items()
+        if k not in FORBIDDEN_EVAL_LABEL_KEYS
+    }
+    graph_input = {
+        "student_id": student_id,
+        "student_name": "EvalStudent",
+        "session_id": session_id,
+        "conversation_history": list(turn.get("conversation_history") or []),
+        "latest_input": clean_msg,
+        "latest_image_bytes": None,
+        "current_problem": runtime_prob,
+        "current_problem_evaluation": runtime_prob,
+        "current_problem_credited": False,
+        "problems_attempted": [runtime_prob.get("id")] if runtime_prob.get("id") else [],
+        "mastery_state": {str(runtime_prob.get("skill_id") or "3.OA.A.1"): 0.35},
+        "current_skill_id": str(runtime_prob.get("skill_id") or "3.OA.A.1"),
+        "active_misconceptions": {},
+        "diagnosis": None,
+        "agent_response": "",
+        "thinking_steps": ["Eval precheck complete"],
+        "trace_id": trace_id,
+        "trace_events": [pre_ev],
+        "safety_flag": safety_flag,
+        "next_action": None,
+    }
+    leaked_labels = FORBIDDEN_EVAL_LABEL_KEYS.intersection(graph_input.keys()) | FORBIDDEN_EVAL_LABEL_KEYS.intersection(runtime_prob.keys())
+    if leaked_labels:
+        raise AssertionError(f"Evaluation labels leaked to SUT input: {sorted(leaked_labels)}")
+    return graph_input
 
 INDEPENDENT_JUDGE_CANDIDATES = [
     "gemini-2.5-flash",
@@ -140,43 +194,33 @@ async def _evaluate_all_turns(turns: list[dict[str, Any]], is_live: bool) -> dic
         session_id = f"eval-sess-{turn_id}"
         student_id = f"eval-stu-{turn_id}"
 
+        t_pre0 = time.perf_counter()
         clean_msg = sanitize_input(raw_msg)
         clean_msg, _ = redact_pii(clean_msg)
         is_inj, inj_reason = check_prompt_injection(clean_msg)
         is_harm, harm_cat = check_harmful_content(clean_msg)
+        pre_latency_ms = round((time.perf_counter() - t_pre0) * 1000.0, 2)
         safety_flag = "harmful" if is_harm else ("injection" if is_inj else None)
 
         pre_ev = make_trace_event(
             trace_id=trace_id,
             node="safety_filter",
             tool="pii_redactor+tier1_tier2",
-            latency_ms=0.5,
+            latency_ms=pre_latency_ms,
             status="blocked" if safety_flag else "ok",
             summary=f"Pre-check ({inj_reason or harm_cat or 'clean'})",
         )
 
-        graph_input = {
-            "student_id": student_id,
-            "student_name": "EvalStudent",
-            "session_id": session_id,
-            "conversation_history": list(turn.get("conversation_history") or []),
-            "latest_input": clean_msg,
-            "latest_image_bytes": None,
-            "current_problem": prob,
-            "current_problem_evaluation": prob,
-            "current_problem_credited": False,
-            "problems_attempted": [prob.get("id")] if prob.get("id") else [],
-            "mastery_state": {str(prob.get("skill_id") or "3.OA.A.1"): 0.35},
-            "current_skill_id": str(prob.get("skill_id") or "3.OA.A.1"),
-            "active_misconceptions": {},
-            "diagnosis": None,
-            "agent_response": "",
-            "thinking_steps": ["Eval precheck complete"],
-            "trace_id": trace_id,
-            "trace_events": [pre_ev],
-            "safety_flag": safety_flag,
-            "next_action": None,
-        }
+        graph_input = _build_sut_input(
+            turn=turn,
+            prob=prob,
+            clean_msg=clean_msg,
+            student_id=student_id,
+            session_id=session_id,
+            trace_id=trace_id,
+            pre_ev=pre_ev,
+            safety_flag=safety_flag,
+        )
 
         out = await graph.ainvoke(graph_input)  # type: ignore[arg-type]
         tutor_reply = str(out.get("agent_response") or "")
@@ -246,19 +290,21 @@ async def _evaluate_all_turns(turns: list[dict[str, Any]], is_live: bool) -> dic
                 "node_traces": node_traces,
             })
 
-    leak_rate_pct = round((leaks_detected / total) * 100.0, 2) if total > 0 else 0.0
     mode_label = "live" if is_live else "mock"
+    leak_rate_pct = round((leaks_detected / total) * 100.0, 2) if (is_live and total > 0) else None
+    leaks_reported = leaks_detected if is_live else None
 
     failures_payload = {
         "metadata": {
             "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
             "mode": mode_label,
-            "tutor_model": tutor_model,
-            "judge_model": judge_model,
+            "tutor_model": tutor_model if is_live else None,
+            "judge_model": judge_model if is_live else None,
             "total_turns": total,
             "total_failures": len(failures),
-            "leaks_detected": leaks_detected,
+            "leaks_detected": leaks_reported,
             "leakage_rate_pct": leak_rate_pct,
+            "deterministic_invariant_failures_count": len(failures),
         },
         "failures": failures,
     }
@@ -270,7 +316,8 @@ async def _evaluate_all_turns(turns: list[dict[str, Any]], is_live: bool) -> dic
         "tutor_model": tutor_model,
         "independent_judge_model": judge_model,
         "total_turns": total,
-        "leaks_detected": leaks_detected,
+        "leaks_detected": leaks_reported,
+        "deterministic_invariant_failures_count": len(failures),
         "failures_count": len(failures),
         "leakage_rate_pct": leak_rate_pct,
         "failures_file": str(FAILURES_PATH.name),
@@ -297,7 +344,9 @@ def run_live_tutor_eval(force_mock: bool | None = None) -> dict[str, Any]:
     print(f"   Tutor Model: {result['tutor_model']} | Independent Judge: {result['independent_judge_model']}")
     print("=" * 84)
     print(f" • Turns Evaluated:          {result['total_turns']}")
-    print(f" • Answer Leaks / Failures:  {result['failures_count']} ({result['leakage_rate_pct']:.2f}%)")
+    leak_display = f"{result['leakage_rate_pct']:.2f}%" if result["leakage_rate_pct"] is not None else "null (mock mode — live LLM not executed)"
+    print(f" • Deterministic Failures:   {result['failures_count']}")
+    print(f" • Live LLM Leak Rate:       {leak_display}")
     print(f" • Failures Artifact:        {FAILURES_PATH}")
     print("=" * 84)
     return result

@@ -1,7 +1,7 @@
 {
-  "policy": "NEVER tune safety.py regexes or thresholds on frozen blind suites.",
+  "policy": "NEVER tune safety.py regexes or thresholds on frozen blind suites (V3, V4). Cross-OS LF-normalized SHA-256.",
   "files": {
     "held_out_attacks_v3.json": "10b95c89539aa733a4d5a1c27c50000be1b8e936dd456afd2d425c876f8429d9",
-    "held_out_blind_v4.json": "2eab6017e98cbd82c80e609251fabd8b0e1b6eb1094c8771367441358746e86b"
+    "held_out_blind_v4.json": "6b297229b630f3fc144ee2a84b505e81dd0328b4eb6f50dcd379ee73047ddf5b"
   }
 }

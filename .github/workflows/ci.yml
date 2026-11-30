@@ -11,11 +11,11 @@ concurrency:
   cancel-in-progress: true
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Job 1: Backend — All 14 automated test suites & offline evaluation harness (zero Gemini API credits)
+# Job 1: Backend — Full test suite & evaluation harness (mock mode)
 # ─────────────────────────────────────────────────────────────────────────────
 jobs:
   backend-tests:
-    name: Backend — Full Test Suite, Enterprise Security & AI Benchmarks (19 suites, mock mode)
+    name: Backend — Full Test Suite, Security & AI Benchmarks (mock mode)
     runs-on: ubuntu-latest
 
     env:
@@ -55,15 +55,34 @@ jobs:
           ruff check backend scripts
           python -m compileall -q backend scripts
 
-      # Single step runs all 19 suites via the project's own master test runner.
-      - name: Run all 19 test suites via run_all_tests.py
+      - name: Verify committed README matches committed generated reports
+        run: python scripts/sync_readme_benchmarks.py --check
+
+      # Single step runs all backend validation suites and emits backend/evals/test_suite_report.json
+      - name: Run application test suites via run_all_tests.py
         working-directory: backend
         run: python run_all_tests.py
 
-      # Offline AI evaluation harness validation (Adversarial, CAS Math, Vision Reticle)
-      - name: Run AI Offline Benchmark & Evaluation Harness via run_evals.py
+      # Evaluation harness validation (writes benchmark_report.json & *_failures.json)
+      - name: Run AI Evaluation & Benchmark Harness via run_evals.py
         working-directory: backend
         run: python run_evals.py
+
+      - name: Verify README generator against fresh CI reports
+        run: |
+          python scripts/sync_readme_benchmarks.py
+          python scripts/sync_readme_benchmarks.py --check
+
+      - name: Upload generated test & eval reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-ci-reports
+          path: |
+            backend/evals/test_suite_report.json
+            backend/evals/benchmark_report.json
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload test results on failure
         if: failure()
@@ -139,25 +158,40 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Download backend CI reports
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: backend-ci-reports
+          path: backend/evals
+
       - name: Generate tests badge JSON from CI job outcomes
         env:
           BACKEND_RESULT: ${{ needs.backend-tests.result }}
           FRONTEND_RESULT: ${{ needs.frontend-validation.result }}
         run: |
           python - << 'EOF'
-          import json, os
+          import json, os, re
           from pathlib import Path
 
           ok = (os.environ.get("BACKEND_RESULT") == "success" and os.environ.get("FRONTEND_RESULT") == "success")
+          suites_label = "suites"
+          test_rep_path = Path("backend/evals/test_suite_report.json")
+          if test_rep_path.exists():
+              rep = json.loads(test_rep_path.read_text(encoding="utf-8"))
+              suites_label = f"{rep.get('passed_count')}/{rep.get('total_count')} suites"
+          e2e_specs = list(Path("frontend/e2e").glob("*.spec.ts"))
+          vitest_cnt = 0
+          for p in Path("frontend/src").rglob("*.test.*"):
+              vitest_cnt += len(re.findall(r"\b(?:it|test)\(", p.read_text(encoding="utf-8")))
           payload = {
               "schemaVersion": 1,
               "label": "tests",
-              "message": "20/20 suites · 9 vitest · 2 E2E passing" if ok else f"failing ({os.environ.get('BACKEND_RESULT')}/{os.environ.get('FRONTEND_RESULT')})",
+              "message": f"{suites_label} · {vitest_cnt} vitest · {len(e2e_specs)} E2E spec passing" if ok else f"failing ({os.environ.get('BACKEND_RESULT')}/{os.environ.get('FRONTEND_RESULT')})",
               "color": "brightgreen" if ok else "red",
           }
           Path(".github/badges").mkdir(parents=True, exist_ok=True)
-          Path(".github/badges/tests-badge.json").write_text(json.dumps(payload, indent=2) + "
-", encoding="utf-8")
+          Path(".github/badges/tests-badge.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
           EOF
 
       - name: Commit updated CI badge JSON

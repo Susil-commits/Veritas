@@ -33,7 +33,7 @@ TEST_SCRIPTS = [
     ("test_misconception_and_alerts.py", "Misconception State & Parent Alert Integration"),
     ("test_session_and_score_fixes.py", "Session Resumption & Score Protection"),
     ("test_game_progress_persistence.py", "Math Arcade Games & Relogin Persistence"),
-    ("test_langgraph_routing.py", "LangGraph Multi-Agent Architecture & Routing Paths"),
+    ("test_langgraph_routing.py", "LangGraph Hybrid Pipeline & Routing Paths"),
     ("test_evals_and_cognitive_dag.py", "Offline Evaluation & Cognitive DAG Benchmark Suite"),
     ("test_enterprise_security_and_resilience.py", "Enterprise AI Security & Resilience Gateway"),
     ("test_enterprise_routes.py", "Enterprise District & Audit Log API Endpoints"),
@@ -90,6 +90,30 @@ def main():
     passed_count = sum(1 for r in results if r["passed"])
     total_count = len(TEST_SCRIPTS)
     width = 76
+
+    import datetime
+    import json
+    test_report_path = BACKEND_DIR / "evals" / "test_suite_report.json"
+    test_report_payload = {
+        "timestamp_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "mode": "live" if live_llm else "mock",
+        "passed_count": passed_count,
+        "total_count": total_count,
+        "total_duration_seconds": round(total_time, 2),
+        "all_passed": passed_count == total_count,
+        "suites": [
+            {
+                "index": i,
+                "script": r["script"],
+                "name": r["name"],
+                "passed": r["passed"],
+                "duration_seconds": round(r["duration"], 2),
+                "returncode": r["returncode"],
+            }
+            for i, r in enumerate(results, 1)
+        ],
+    }
+    test_report_path.write_text(json.dumps(test_report_payload, indent=2) + "\n", encoding="utf-8")
 
     print("\n" + "=" * width)
     print("APPLICATION TEST EXECUTION SUMMARY".center(width))

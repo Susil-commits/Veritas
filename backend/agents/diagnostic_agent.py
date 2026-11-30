@@ -111,14 +111,24 @@ def build_vision_llm(model_name: str | None = None) -> GeminiChatWrapper:
     return _VISION_LLM_CACHE[cache_key]
 
 
-def normalize_bounding_box(data: dict) -> tuple[dict | None, str, float]:
+def normalize_bounding_box(data: dict) -> tuple[dict | None, str, float | None]:
     """
     Ensure coordinates {x, y, width, height} are valid percentages (0-100).
     Returns (bounding_box_or_none, localization_source, localization_confidence).
     Distinguishes genuine 'model' localization from 'fallback' (null).
+    Missing model confidence stays None (null in JSON) rather than a hardcoded default.
     """
+    raw_conf = (
+        data.get("localization_confidence")
+        if data.get("localization_confidence") is not None
+        else data.get("confidence")
+    )
+    parsed_conf: float | None = None
+    if isinstance(raw_conf, (int, float)) and not isinstance(raw_conf, bool):
+        parsed_conf = round(min(max(float(raw_conf), 0.0), 1.0), 3)
+
     if data.get("is_correct"):
-        return None, "model", 1.0
+        return None, "model", parsed_conf
     raw = data.get("bounding_hint") or data.get("bounding_box")
     if isinstance(raw, dict):
         try:
@@ -132,12 +142,12 @@ def normalize_bounding_box(data: dict) -> tuple[dict | None, str, float]:
                     "y": round(min(max(y, 5.0), 85.0), 1),
                     "width": round(min(max(width, 10.0), 90.0), 1),
                     "height": round(min(max(height, 8.0), 40.0), 1),
-                }, "model", 1.0
+                }, "model", parsed_conf
         except (ValueError, TypeError):
             pass
 
-    # When model does not provide valid coordinates, do NOT generate a fake box!
-    return None, "fallback", 0.0
+    # When model does not provide valid coordinates, do NOT generate a fake box or fake confidence!
+    return None, "fallback", None
 
 
 # Bounded in-memory diagnosis cache to avoid re-invoking Vision LLM on duplicate uploads
@@ -176,7 +186,7 @@ def run_diagnostic_agent(
             "bounding_box": None,
             "bounding_hint": None,
             "localization_source": "fallback",
-            "localization_confidence": 0.0,
+            "localization_confidence": None,
         }
         return res
 
@@ -246,7 +256,7 @@ Target Skill: {skill_id}"""
             "bounding_box": {"x": 10.0, "y": 20.0, "width": 80.0, "height": 30.0},
             "bounding_hint": {"x": 10.0, "y": 20.0, "width": 80.0, "height": 30.0},
             "localization_source": "mock_test",
-            "localization_confidence": 1.0,
+            "localization_confidence": None,
         }
         return mock_data
 

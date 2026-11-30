@@ -423,16 +423,18 @@ def run_predictive_evaluation() -> dict:
         b_acc, c_acc = base_res["accuracy"], cal_res["accuracy"]
         print(f"{sid:<10} {n_obs:<8} {b_br:<11.4f} {c_br:<11.4f} {b_ll:<13.4f} {c_ll:<13.4f} {b_acc*100:<8.1f}% {c_acc*100:.1f}%")
 
-    avg_base_brier = tot_base_brier / tot_test_obs if tot_test_obs > 0 else 0.0
-    avg_cal_brier = tot_cal_brier / tot_test_obs if tot_test_obs > 0 else 0.0
-    avg_base_ll = tot_base_ll / tot_test_obs if tot_test_obs > 0 else 0.0
-    avg_cal_ll = tot_cal_ll / tot_test_obs if tot_test_obs > 0 else 0.0
+    avg_base_brier = tot_base_brier / tot_test_obs if tot_test_obs > 0 else None
+    avg_cal_brier = tot_cal_brier / tot_test_obs if tot_test_obs > 0 else None
+    avg_base_ll = tot_base_ll / tot_test_obs if tot_test_obs > 0 else None
+    avg_cal_ll = tot_cal_ll / tot_test_obs if tot_test_obs > 0 else None
 
     print("-" * 90)
-    print(f"{'OVERALL':<10} {tot_test_obs:<8} {avg_base_brier:<11.4f} {avg_cal_brier:<11.4f} {avg_base_ll:<13.4f} {avg_cal_ll:<13.4f}")
-    brier_impr = (avg_base_brier - avg_cal_brier) / avg_base_brier * 100 if avg_base_brier > 0 else 0.0
-    ll_impr = (avg_base_ll - avg_cal_ll) / avg_base_ll * 100 if avg_base_ll > 0 else 0.0
-    print(f"🎯 Relative Predictive Improvement: Brier Score: -{brier_impr:.2f}% MSE | Log Loss: -{ll_impr:.2f}% Cross-Entropy")
+    if avg_base_brier is not None:
+        print(f"{'OVERALL':<10} {tot_test_obs:<8} {avg_base_brier:<11.4f} {avg_cal_brier:<11.4f} {avg_base_ll:<13.4f} {avg_cal_ll:<13.4f}")
+    brier_impr = (avg_base_brier - avg_cal_brier) / avg_base_brier * 100 if (avg_base_brier and avg_cal_brier is not None) else None
+    ll_impr = (avg_base_ll - avg_cal_ll) / avg_base_ll * 100 if (avg_base_ll and avg_cal_ll is not None) else None
+    if brier_impr is not None and ll_impr is not None:
+        print(f"🎯 Relative Predictive Improvement: Brier Score: -{brier_impr:.2f}% MSE | Log Loss: -{ll_impr:.2f}% Cross-Entropy")
     print("=" * 90)
 
     # Print Reliability / Calibration Curve Sample for top skill 6.EE.B.7
@@ -448,12 +450,12 @@ def run_predictive_evaluation() -> dict:
     return {
         "overall": {
             "total_test_observations": tot_test_obs,
-            "baseline_brier": round(avg_base_brier, 4),
-            "calibrated_brier": round(avg_cal_brier, 4),
-            "baseline_log_loss": round(avg_base_ll, 4),
-            "calibrated_log_loss": round(avg_cal_ll, 4),
-            "brier_improvement_pct": round(brier_impr, 2),
-            "log_loss_improvement_pct": round(ll_impr, 2),
+            "baseline_brier": round(avg_base_brier, 4) if avg_base_brier is not None else None,
+            "calibrated_brier": round(avg_cal_brier, 4) if avg_cal_brier is not None else None,
+            "baseline_log_loss": round(avg_base_ll, 4) if avg_base_ll is not None else None,
+            "calibrated_log_loss": round(avg_cal_ll, 4) if avg_cal_ll is not None else None,
+            "brier_improvement_pct": round(brier_impr, 2) if brier_impr is not None else None,
+            "log_loss_improvement_pct": round(ll_impr, 2) if ll_impr is not None else None,
         },
         "skills": skill_evaluations,
     }

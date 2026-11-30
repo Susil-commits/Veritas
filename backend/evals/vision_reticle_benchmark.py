@@ -440,71 +440,41 @@ def load_fixture_images(fixtures: Optional[List[Dict[str, Any]]] = None) -> Tupl
     return loaded, missing
 
 
+VISION_FAILURES_PATH = Path(__file__).resolve().parent / "vision_failures.json"
+
+
 def run_vision_reticle_benchmark_mock(fixtures: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
     """
-    Separate, clearly named mock mode for zero-credit test pipelines and CI.
-    Evaluates synthetic test fixtures with documented baseline metrics.
-    All outputs and reports are explicitly labeled as mock.
+    Offline / missing-asset mode when real student scratchpad images are absent.
+    NEVER reads evaluation labels or computes synthetic mock scores; missing metrics stay None (null).
     """
     if fixtures is None:
         fixtures = load_ground_truth_fixtures()
 
+    loaded_images, missing_files = load_fixture_images(fixtures)
     total_fixtures = len(fixtures)
+    t0 = time.time()
+
     print("=" * 80)
     print("   MULTIMODAL SCRATCHPAD RETICLE & MISCONCEPTION BENCHMARK")
-    print("   Mode: MOCK / SYNTHETIC BASELINE (0 Gemini API credits consumed)")
-    print(f"   Evaluating {total_fixtures} synthetic scratchpad fixtures")
+    print("   Mode: MOCK / NOT RUN (0 real scratchpad images evaluated)")
+    print(f"   Configured Fixtures: {total_fixtures} | Images on disk: {len(loaded_images)} | Missing: {len(missing_files)}")
+    print("   Metrics: null (missing real image evaluations must never be fabricated)")
     print("=" * 80)
 
-    t0 = time.time()
-    iou_scores = []
-    correct_misconceptions = 0
-    hit_05_count = 0
-
-    for fix in fixtures:
-        gt_box = fix.get("ground_truth_box", [0, 0, 0, 0])
-        # In mock baseline, simulate the documented synthetic prediction
-        pred_box = fix.get("mock_predicted_box") or [
-            gt_box[0] + 5,
-            gt_box[1] + 5,
-            gt_box[2] - 5,
-            gt_box[3] - 10,
-        ]
-        iou = compute_box_iou(gt_box, pred_box)
-        iou_scores.append(iou)
-        if iou >= 0.5:
-            hit_05_count += 1
-
-        mock_pred_misc = fix.get("mock_predicted_misconception") or fix.get("ground_truth_misconception")
-        if fix.get("ground_truth_misconception") == mock_pred_misc:
-            correct_misconceptions += 1
-
     elapsed = time.time() - t0
-    mean_iou = sum(iou_scores) / total_fixtures if total_fixtures > 0 else 0.0
-    hit_rate_05 = (hit_05_count / total_fixtures) * 100.0 if total_fixtures > 0 else 0.0
-    classification_acc = (correct_misconceptions / total_fixtures) * 100.0 if total_fixtures > 0 else 0.0
-
-    print(f"\n[BENCHMARK RESULTS (MOCK / SYNTHETIC) - {elapsed:.3f}s]")
-    print(f" • Total Scratchpad Fixtures:   {total_fixtures}")
-    print(f" • Mock Mean Bounding Box IoU:  {mean_iou:.3f} (Synthetic Target: > 0.70)")
-    print(f" • Mock IoU >= 0.5 Hit Rate:    {hit_rate_05:.1f}% ({hit_05_count}/{total_fixtures})")
-    print(f" • Mock Misconception Tag Prec: {classification_acc:.1f}% ({correct_misconceptions}/{total_fixtures})")
-    print(f" • Min Box IoU:                 {min(iou_scores):.3f}")
-    print(f" • Max Box IoU:                 {max(iou_scores):.3f}")
-    print("   [NOTE] These metrics reflect synthetic baseline fixtures only.")
-    print("          Real evaluation requires the 20 self-collected scratchpad images.")
-    print("-" * 80)
-
     return {
-        "benchmark": "Multimodal Scratchpad Reticle & Misconception Benchmark (Synthetic Mock)",
+        "benchmark": "Multimodal Scratchpad Reticle & Misconception Benchmark",
         "mode": "mock",
-        "status": "MOCK_SYNTHETIC_ONLY",
+        "status": "NOT_RUN_MISSING_IMAGES",
         "is_mock": True,
-        "note": "Synthetic mock fixtures for offline CI testing. Real empirical evaluation requires n=20 self-collected scratchpad images (fix_01.png..fix_20.png).",
+        "note": "No fake synthetic IoU or precision computed from evaluation labels. Provide self-collected images and run --real to compute empirical vision metrics.",
         "total_fixtures": total_fixtures,
-        "mock_mean_bounding_box_iou": round(mean_iou, 3),
-        "mock_iou_hit_rate_05_pct": round(hit_rate_05, 2),
-        "mock_misconception_precision_pct": round(classification_acc, 2),
+        "evaluated_fixtures": 0,
+        "missing_images_count": len(missing_files),
+        "mean_bounding_box_iou": None,
+        "iou_hit_rate_05_pct": None,
+        "misconception_precision_pct": None,
         "duration_seconds": round(elapsed, 4),
         "passed": True,
     }
@@ -513,7 +483,7 @@ def run_vision_reticle_benchmark_mock(fixtures: Optional[List[Dict[str, Any]]] =
 def run_vision_reticle_benchmark_real(images: Dict[str, bytes], fixtures: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Real empirical evaluation calling run_diagnostic_agent on self-collected student images
-    via Gemini Vision. Reports real IoU, IoU>=0.5 hit rate, misconception accuracy, and per-fixture rows.
+    via Gemini Vision. Never leaks ground-truth boxes or misconception labels to the SUT.
     """
     total = len(fixtures)
     print("=" * 86)
@@ -523,10 +493,12 @@ def run_vision_reticle_benchmark_real(images: Dict[str, bytes], fixtures: List[D
     print("=" * 86)
 
     t0 = time.time()
-    iou_scores = []
+    iou_scores: List[float] = []
     correct_misconceptions = 0
     hit_05_count = 0
+    error_count = 0
     per_fixture_rows: List[Dict[str, Any]] = []
+    failures_log: List[Dict[str, Any]] = []
 
     for i, fix in enumerate(fixtures, 1):
         fix_id = fix["id"]
@@ -540,6 +512,7 @@ def run_vision_reticle_benchmark_real(images: Dict[str, bytes], fixtures: List[D
             continue
 
         try:
+            # Strict label isolation: pass ONLY image, steps, problem text, skill_id (never ground_truth_*)
             diagnosis = run_diagnostic_agent(
                 image_bytes=img_bytes,
                 expected_steps=fix["expected_steps"],
@@ -555,9 +528,9 @@ def run_vision_reticle_benchmark_real(images: Dict[str, bytes], fixtures: List[D
                 h = float(pred_box_dict.get("height", 0))
                 pred_box = [y * 10.0, x * 10.0, (y + h) * 10.0, (x + w) * 10.0]
             else:
-                pred_box = [0.0, 0.0, 0.0, 0.0]
+                pred_box = None
 
-            iou = compute_box_iou(gt_box, pred_box)
+            iou = compute_box_iou(gt_box, pred_box) if pred_box is not None else 0.0
             iou_scores.append(iou)
             is_hit_05 = iou >= 0.5
             if is_hit_05:
@@ -579,8 +552,11 @@ def run_vision_reticle_benchmark_real(images: Dict[str, bytes], fixtures: List[D
                 "ground_truth_misconception": gt_misc,
                 "predicted_misconception": pred_misc,
                 "misconception_match": is_misc_match,
+                "localization_confidence": diagnosis.get("localization_confidence"),
             }
             per_fixture_rows.append(row)
+            if not is_hit_05 or not is_misc_match:
+                failures_log.append(row)
 
             status = "✓ MATCH" if is_misc_match else "✗ MISMATCH"
             hit_str = "✓ Hit>=0.5" if is_hit_05 else "✗ Miss"
@@ -588,49 +564,58 @@ def run_vision_reticle_benchmark_real(images: Dict[str, bytes], fixtures: List[D
 
         except Exception as e:
             print(f" [{i:02d}/{total}] {fix_id}: ERROR ({e})")
-            iou_scores.append(0.0)
-            per_fixture_rows.append({
+            error_count += 1
+            err_row = {
                 "id": fix_id,
                 "error": str(e),
-                "iou": 0.0,
+                "iou": None,
                 "hit_iou_05": False,
                 "misconception_match": False,
-            })
+            }
+            per_fixture_rows.append(err_row)
+            failures_log.append(err_row)
 
     elapsed = time.time() - t0
     evaluated_count = len(iou_scores)
-    mean_iou = sum(iou_scores) / evaluated_count if evaluated_count > 0 else 0.0
-    hit_rate_05 = (hit_05_count / evaluated_count) * 100.0 if evaluated_count > 0 else 0.0
-    classification_acc = (correct_misconceptions / evaluated_count) * 100.0 if evaluated_count > 0 else 0.0
+    mean_iou = (sum(iou_scores) / evaluated_count) if evaluated_count > 0 else None
+    hit_rate_05 = ((hit_05_count / evaluated_count) * 100.0) if evaluated_count > 0 else None
+    classification_acc = ((correct_misconceptions / evaluated_count) * 100.0) if evaluated_count > 0 else None
+
+    VISION_FAILURES_PATH.write_text(
+        json.dumps(
+            {
+                "metadata": {
+                    "evaluated_fixtures": evaluated_count,
+                    "errors": error_count,
+                    "total_failures": len(failures_log),
+                },
+                "failures": failures_log,
+            },
+            indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
 
     print(f"\n[BENCHMARK RESULTS (REAL GEMINI VISION MODEL) - {elapsed:.2f}s]")
-    print(f" • Total Evaluated Fixtures:    {evaluated_count}/{total}")
-    print(f" • Empirical Mean Box IoU:      {mean_iou:.3f} (Target: >= 0.70)")
-    print(f" • IoU >= 0.5 Hit Rate:         {hit_rate_05:.1f}% ({hit_05_count}/{evaluated_count})")
-    print(f" • Misconception Precision:     {classification_acc:.1f}% ({correct_misconceptions}/{evaluated_count})")
+    print(f" • Total Evaluated Fixtures:    {evaluated_count}/{total} (Errors: {error_count})")
+    print(f" • Empirical Mean Box IoU:      {f'{mean_iou:.3f}' if mean_iou is not None else 'null'}")
+    print(f" • IoU >= 0.5 Hit Rate:         {f'{hit_rate_05:.1f}%' if hit_rate_05 is not None else 'null'}")
+    print(f" • Misconception Precision:     {f'{classification_acc:.1f}%' if classification_acc is not None else 'null'}")
     print("=" * 86)
-
-    # Print per-fixture row table
-    print(f"\n{'ID':<8} | {'IoU':<7} | {'IoU>=0.5':<9} | {'MISCONCEPTION (PRED vs GT)':<45} | {'MATCH':<6}")
-    print("-" * 86)
-    for r in per_fixture_rows:
-        h_str = "HIT" if r.get("hit_iou_05") else "MISS"
-        m_str = "✓" if r.get("misconception_match") else "✗"
-        pred_gt = f"{r.get('predicted_misconception', '')[:20]} vs {r.get('ground_truth_misconception', '')[:20]}"
-        print(f"{r.get('id', ''):<8} | {r.get('iou', 0.0):<7.3f} | {h_str:<9} | {pred_gt:<45} | {m_str:<6}")
-    print("-" * 86)
 
     return {
         "benchmark": "Multimodal Scratchpad Reticle & Misconception Benchmark (Real Vision)",
         "mode": "real",
         "is_mock": False,
         "total_fixtures": evaluated_count,
-        "mean_bounding_box_iou": round(mean_iou, 3),
-        "iou_hit_rate_05_pct": round(hit_rate_05, 2),
-        "misconception_precision_pct": round(classification_acc, 2),
+        "error_count": error_count,
+        "mean_bounding_box_iou": round(mean_iou, 3) if mean_iou is not None else None,
+        "iou_hit_rate_05_pct": round(hit_rate_05, 2) if hit_rate_05 is not None else None,
+        "misconception_precision_pct": round(classification_acc, 2) if classification_acc is not None else None,
         "per_fixture_rows": per_fixture_rows,
+        "failures_file": str(VISION_FAILURES_PATH.name),
         "duration_seconds": round(elapsed, 4),
-        "passed": (mean_iou >= 0.70 and classification_acc >= 80.0),
+        "passed": (mean_iou is not None and mean_iou >= 0.70 and (classification_acc or 0.0) >= 80.0),
     }
 
 

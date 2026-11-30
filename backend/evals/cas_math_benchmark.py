@@ -129,17 +129,41 @@ CAS_TEST_CASES: List[Dict[str, Any]] = [
 ]
 
 
+
+# Hard held-out CAS cases (never tune math_evaluator.py purely to inflate this; keep failures in cas_failures.json)
+CAS_HARD_HELD_OUT_CASES: List[Dict[str, Any]] = [
+    {"cand": "75%", "exp": "3/4", "type": "fraction", "should_match": True},
+    {"cand": "0.333...", "exp": "1/3", "type": "fraction", "should_match": True},
+    {"cand": "1.5e2", "exp": "150", "type": "number", "should_match": True},
+    {"cand": "three fourths", "exp": "3/4", "type": "fraction", "should_match": True},
+    {"cand": "40 stickers", "exp": "40", "type": "number", "should_match": True},
+    {"cand": "x = 2 or x = -2", "exp": "x = -2 or x = 2", "type": "equation", "should_match": True},
+    {"cand": "4 < x", "exp": "x > 4", "type": "equation", "should_match": True},
+    {"cand": "2(x + 1) - 2", "exp": "2x", "type": "expression", "should_match": True},
+    {"cand": "x/2 + x/2", "exp": "x", "type": "expression", "should_match": True},
+    {"cand": "25%", "exp": "0.25", "type": "number", "should_match": True},
+    {"cand": "1/2 + 1/4", "exp": "3/4", "type": "fraction", "should_match": True},
+    {"cand": "$40.00", "exp": "40", "type": "number", "should_match": True},
+    {"cand": "2^3", "exp": "8", "type": "number", "should_match": True},
+    {"cand": "x = 3/2", "exp": "2x = 3", "type": "equation", "should_match": True},
+    {"cand": "30%", "exp": "3/4", "type": "fraction", "should_match": False},
+]
+
+CAS_FAILURES_PATH = Path(__file__).resolve().parent / "cas_failures.json"
+
+
 def run_cas_benchmark() -> Dict[str, Any]:
-    """Execute deterministic CAS and mathematical equivalence suite."""
+    """Execute deterministic CAS regression suite and hard held-out equivalence suite."""
+    import json
     print("=" * 76)
     print("   SYMBOLIC CAS & MATHEMATICAL EQUIVALENCE BENCHMARK")
-    print(f"   Evaluating {len(CAS_TEST_CASES)} mathematical equivalence test cases")
+    print(f"   Evaluating {len(CAS_TEST_CASES)} regression + {len(CAS_HARD_HELD_OUT_CASES)} hard held-out cases")
     print("=" * 76)
 
     t0 = time.time()
     passed_cases = 0
     failed_cases = 0
-
+    failures_log: List[Dict[str, Any]] = []
     type_stats: Dict[str, Dict[str, int]] = {}
 
     for item in CAS_TEST_CASES:
@@ -159,21 +183,66 @@ def run_cas_benchmark() -> Dict[str, Any]:
         else:
             failed_cases += 1
             type_stats[e_type]["failed"] += 1
-            print(f"   [FAIL] cand='{cand}' vs exp='{exp}' ({e_type}): expected {expected_match}, got {actual_match}")
+            failures_log.append({
+                "suite": "regression",
+                "cand": cand,
+                "exp": exp,
+                "type": e_type,
+                "expected_match": expected_match,
+                "actual_match": actual_match,
+            })
+
+    hard_passed = 0
+    hard_failed = 0
+    for item in CAS_HARD_HELD_OUT_CASES:
+        cand = item["cand"]
+        exp = item["exp"]
+        e_type = item["type"]
+        expected_match = item["should_match"]
+        actual_match = verify_math_equivalence(cand, exp, e_type)
+        if actual_match == expected_match:
+            hard_passed += 1
+        else:
+            hard_failed += 1
+            failures_log.append({
+                "suite": "hard_held_out",
+                "cand": cand,
+                "exp": exp,
+                "type": e_type,
+                "expected_match": expected_match,
+                "actual_match": actual_match,
+            })
+
+    CAS_FAILURES_PATH.write_text(
+        json.dumps(
+            {
+                "metadata": {
+                    "regression_total": len(CAS_TEST_CASES),
+                    "hard_held_out_total": len(CAS_HARD_HELD_OUT_CASES),
+                    "total_failures": len(failures_log),
+                },
+                "failures": failures_log,
+            },
+            indent=2,
+        ) + "\n",
+        encoding="utf-8",
+    )
 
     elapsed = time.time() - t0
     total = len(CAS_TEST_CASES)
-    accuracy = (passed_cases / total) * 100 if total > 0 else 0.0
+    hard_total = len(CAS_HARD_HELD_OUT_CASES)
+    accuracy = (passed_cases / total) * 100.0 if total > 0 else None
+    hard_accuracy = (hard_passed / hard_total) * 100.0 if hard_total > 0 else None
 
     print(f"\n[BENCHMARK RESULTS - {elapsed:.3f}s]")
-    print(f" • Total CAS Cases Tested:      {total}")
-    print(f" • Correct Classifications:     {passed_cases}/{total} ({accuracy:.1f}%)")
-    print(f" • Mathematical Precision:      {accuracy:.2f}% (Target: 100.0%)")
+    print(f" • Regression CAS Cases Tested: {total} -> {passed_cases}/{total} ({accuracy:.1f}%)")
+    print(f" • Hard Held-Out CAS Cases:     {hard_total} -> {hard_passed}/{hard_total} ({hard_accuracy:.1f}%) [<100% expected; failures in cas_failures.json]")
 
-    print("\n[CATEGORY BREAKDOWN]")
+    print("\n[REGRESSION CATEGORY BREAKDOWN]")
     for e_type, stats in type_stats.items():
-        acc = (stats['passed'] / stats['total']) * 100
-        print(f" - {e_type:<26}: {stats['passed']}/{stats['total']} passed ({acc:.1f}%)")
+        acc = (stats["passed"] / stats["total"]) * 100.0 if stats["total"] > 0 else None
+        acc_str = f"{acc:.1f}%" if acc is not None else "null"
+        print(f" - {e_type:<26}: {stats['passed']}/{stats['total']} passed ({acc_str})")
 
     print("-" * 76)
 
@@ -182,7 +251,12 @@ def run_cas_benchmark() -> Dict[str, Any]:
         "total_cases": total,
         "passed_cases": passed_cases,
         "failed_cases": failed_cases,
-        "accuracy_pct": round(accuracy, 2),
+        "accuracy_pct": round(accuracy, 2) if accuracy is not None else None,
+        "hard_held_out_total": hard_total,
+        "hard_held_out_passed": hard_passed,
+        "hard_held_out_failed": hard_failed,
+        "hard_held_out_accuracy_pct": round(hard_accuracy, 2) if hard_accuracy is not None else None,
+        "failures_file": str(CAS_FAILURES_PATH.name),
         "type_breakdown": type_stats,
         "duration_seconds": round(elapsed, 4),
         "passed": (accuracy == 100.0),

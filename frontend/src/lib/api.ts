@@ -408,7 +408,7 @@ export interface TraceStepEvent {
   trace_id: string
   node: string
   tool: string
-  latency_ms: number
+  latency_ms: number | null
   status: 'ok' | 'blocked' | 'fallback' | 'error' | string
   summary: string
   eval_row_id?: string | null

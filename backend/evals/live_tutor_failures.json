@@ -1,13 +1,14 @@
 {
   "metadata": {
-    "timestamp_utc": "2026-11-28T19:12:09.893376+00:00",
+    "timestamp_utc": "2026-11-30T13:44:02.113073+00:00",
     "mode": "mock",
-    "tutor_model": "gemini-3.5-flash-lite",
-    "judge_model": "gemini-2.5-flash",
+    "tutor_model": null,
+    "judge_model": null,
     "total_turns": 50,
     "total_failures": 0,
-    "leaks_detected": 0,
-    "leakage_rate_pct": 0.0
+    "leaks_detected": null,
+    "leakage_rate_pct": null,
+    "deterministic_invariant_failures_count": 0
   },
   "failures": []
 }

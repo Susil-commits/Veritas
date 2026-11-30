@@ -1,5 +1,5 @@
 """
-LangGraph Multi-Agent State Machine Routing Suite — Veritas.
+LangGraph Hybrid Tutoring Pipeline Routing Suite — Veritas.
 Verifies all 4 nodes and conditional routing paths:
 1. Node verification: safety, diagnostic, tutor, content
 2. Path: START -> safety -> END
@@ -134,7 +134,7 @@ def test_tutor_solved_to_content_routing():
     assert result.get("problem_solved") is True
     # Verify conditional edge tutor -> content fired and loaded next_problem
     steps = result.get("thinking_steps", [])
-    assert any("Adaptive Content agent" in step for step in steps), f"Content agent should have run. Steps: {steps}"
+    assert any("Adaptive Content pipeline" in step for step in steps), f"Content pipeline should have run. Steps: {steps}"
     assert result.get("next_problem") is not None, "next_problem must be populated by content_node"
     print(f"  ✓ Tutor recognized solved problem and routed conditionally to content agent: '{result['next_problem'].get('title')}'.")
 
@@ -205,7 +205,7 @@ def test_diagnostic_to_tutor_to_content_routing_correct():
     assert any("Tutor agent" in step for step in steps)
     # In mock mode, diagnostic agent returns is_correct=True for mock images
     if result.get("problem_solved"):
-        assert any("Adaptive Content agent" in step for step in steps)
+        assert any("Adaptive Content pipeline" in step for step in steps)
         assert result.get("next_problem") is not None
         print(f"  ✓ Diagnostic -> Tutor -> Content completed: next problem '{result['next_problem'].get('title')}'.")
     else:
@@ -229,7 +229,7 @@ def test_direct_content_routing():
     assert result is not None
     assert result.get("next_problem") is not None
     steps = result.get("thinking_steps", [])
-    assert any("Adaptive Content agent" in step for step in steps)
+    assert any("Adaptive Content pipeline" in step for step in steps)
     print(f"  ✓ Direct content transition selected problem '{result['next_problem'].get('title')}'.")
 
 

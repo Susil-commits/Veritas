@@ -652,6 +652,7 @@ def run_retrieval_benchmark(mode: str = "pgvector", verbose: bool = False) -> di
     diff_match_count = 0
     total_keyword_matches = 0
     total_keywords_tested = 0
+    failures_log: list[dict] = []
 
     for i, case in enumerate(RETRIEVAL_BENCHMARK_CASES, 1):
         target_skill = case["skill_id"]
@@ -703,6 +704,17 @@ def run_retrieval_benchmark(mode: str = "pgvector", verbose: bool = False) -> di
             skill_match_count += 1
         if exp_range[0] <= top_diff <= exp_range[1]:
             diff_match_count += 1
+        if top_skill != target_skill or first_remediation_rank is None or first_remediation_rank > 1 or not (exp_range[0] <= top_diff <= exp_range[1]):
+            failures_log.append({
+                "mode": mode,
+                "case_id": case["case_id"],
+                "expected_skill": target_skill,
+                "predicted_top1_skill": top_skill,
+                "predicted_top1_title": top_cand.get("title", ""),
+                "expected_difficulty_range": exp_range,
+                "predicted_top1_difficulty": top_diff,
+                "first_remediation_rank": first_remediation_rank,
+            })
 
         # Evaluate misconception keyword coverage in top-1 candidate
         top_text = f"{top_cand.get('title', '')} {top_cand.get('text', '')} {' '.join(top_cand.get('expected_steps', []))}".lower()
@@ -741,7 +753,7 @@ def run_retrieval_benchmark(mode: str = "pgvector", verbose: bool = False) -> di
     mrr = mrr_sum / n_cases
     skill_accuracy = (skill_match_count / n_cases) * 100.0
     diff_accuracy = (diff_match_count / n_cases) * 100.0
-    kw_match_rate = (total_keyword_matches / total_keywords_tested) * 100.0 if total_keywords_tested > 0 else 0.0
+    kw_match_rate = (total_keyword_matches / total_keywords_tested) * 100.0 if total_keywords_tested > 0 else None
 
     print("\n" + "=" * 80)
     print(f"VERITAS RAG RETRIEVAL SUMMARY: {mode.upper()} MODE (n={n_cases})")
@@ -750,7 +762,8 @@ def run_retrieval_benchmark(mode: str = "pgvector", verbose: bool = False) -> di
     print(" • Candidate Pool Scope           : Unrestricted (all 208 problems across 10 skills)")
     print(f" • Top-1 Skill Precision         : {skill_accuracy:.1f}% ({skill_match_count}/{n_cases}) [n={n_cases}]")
     print(f" • Top-1 Difficulty (ZPD) Fit     : {diff_accuracy:.1f}% ({diff_match_count}/{n_cases}) [n={n_cases}]")
-    print(f" • Misconception Keyword Coverage : {kw_match_rate:.1f}% ({total_keyword_matches}/{total_keywords_tested}) [n={total_keywords_tested}]")
+    kw_str = f"{kw_match_rate:.1f}%" if kw_match_rate is not None else "null"
+    print(f" • Misconception Keyword Coverage : {kw_str} ({total_keyword_matches}/{total_keywords_tested}) [n={total_keywords_tested}]")
     print(f" • Recall@1 (Remediation at #1)   : {r1:.1f}% ({recall_at_1}/{n_cases}) [n={n_cases}]")
     print(f" • Recall@3 (Remediation in Top 3): {r3:.1f}% ({recall_at_3}/{n_cases}) [n={n_cases}]")
     print(f" • Recall@5 (Remediation in Top 5): {r5:.1f}% ({recall_at_5}/{n_cases}) [n={n_cases}]")
@@ -767,11 +780,13 @@ def run_retrieval_benchmark(mode: str = "pgvector", verbose: bool = False) -> di
         "difficulty_fit_rate": round(diff_accuracy, 2),
         "total_keyword_matches": total_keyword_matches,
         "total_keywords_tested": total_keywords_tested,
-        "keyword_match_rate": round(kw_match_rate, 2),
+        "keyword_match_rate": round(kw_match_rate, 2) if kw_match_rate is not None else None,
         "recall_at_1": round(r1, 2),
         "recall_at_3": round(r3, 2),
         "recall_at_5": round(r5, 2),
         "mrr": round(mrr, 4),
+        "failures": failures_log,
+        "failures_count": len(failures_log),
         "passed": (r3 >= 80.0 and mrr >= 0.70 and skill_accuracy >= 80.0),
     }
 

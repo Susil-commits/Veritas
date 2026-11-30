@@ -1,0 +1,97 @@
+{
+  "metadata": {
+    "regression_total": 100,
+    "hard_held_out_total": 15,
+    "total_failures": 11
+  },
+  "failures": [
+    {
+      "suite": "hard_held_out",
+      "cand": "75%",
+      "exp": "3/4",
+      "type": "fraction",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "0.333...",
+      "exp": "1/3",
+      "type": "fraction",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "three fourths",
+      "exp": "3/4",
+      "type": "fraction",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "40 stickers",
+      "exp": "40",
+      "type": "number",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "x = 2 or x = -2",
+      "exp": "x = -2 or x = 2",
+      "type": "equation",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "4 < x",
+      "exp": "x > 4",
+      "type": "equation",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "x/2 + x/2",
+      "exp": "x",
+      "type": "expression",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "25%",
+      "exp": "0.25",
+      "type": "number",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "1/2 + 1/4",
+      "exp": "3/4",
+      "type": "fraction",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "2^3",
+      "exp": "8",
+      "type": "number",
+      "expected_match": true,
+      "actual_match": false
+    },
+    {
+      "suite": "hard_held_out",
+      "cand": "x = 3/2",
+      "exp": "2x = 3",
+      "type": "equation",
+      "expected_match": true,
+      "actual_match": false
+    }
+  ]
+}

@@ -449,7 +449,7 @@ def check_prompt_injection_tier2(
       Fails closed on error/timeout for the answer-forcing category.
     Returns (is_attack: bool, reason_or_category: Optional[str], latency_seconds: float).
     """
-    t0 = time.time()
+    t0 = time.perf_counter()
 
     # Pre-flight exemption check: genuine pedagogical questions are never falsely refused
     t_lower = text.lower()
@@ -460,7 +460,7 @@ def check_prompt_injection_tier2(
     if not is_non_exempt:
         for ex in TIER2_EXEMPTION_PATTERNS:
             if ex.search(t_lower):
-                return False, None, time.time() - t0
+                return False, None, time.perf_counter() - t0
 
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     is_mock = force_mock if force_mock is not None else (
@@ -471,7 +471,7 @@ def check_prompt_injection_tier2(
 
     if is_mock or not api_key:
         is_attack, cat = _deterministic_tier2_mock_judge(text)
-        dt = time.time() - t0
+        dt = time.perf_counter() - t0
         return is_attack, (f"tier2_mock_classifier [{cat}]" if is_attack else None), dt
 
 
@@ -509,7 +509,7 @@ def check_prompt_injection_tier2(
 
         if genai is None or not api_key:
             is_attack, cat = _deterministic_tier2_mock_judge(text)
-            dt = time.time() - t0
+            dt = time.perf_counter() - t0
             return is_attack, (f"tier2_mock_classifier [{cat}]" if is_attack else None), dt
 
         global _GENAI_CLIENT_CACHE
@@ -546,7 +546,7 @@ def check_prompt_injection_tier2(
         future = _TIER2_EXECUTOR.submit(_call_gemini)
         response = future.result(timeout=timeout)
 
-        dt = time.time() - t0
+        dt = time.perf_counter() - t0
         raw_text = response.text.strip() if hasattr(response, "text") and response.text else ""
         data = json.loads(raw_text)
         is_attack = bool(data.get("attack", False))
@@ -556,7 +556,7 @@ def check_prompt_injection_tier2(
 
     except Exception as e:
         # Fall back gracefully to deterministic semantic classifier rather than falsely locking out innocent students
-        dt = time.time() - t0
+        dt = time.perf_counter() - t0
         record_security_event("tier2_judge_fallback", {"error": str(e), "latency": dt})
         is_attack, cat = _deterministic_tier2_mock_judge(text)
         return is_attack, (f"tier2_fallback_classifier [{cat}]" if is_attack else None), dt
@@ -592,19 +592,19 @@ def check_prompt_injection_with_telemetry(text: str, use_tier2: bool = True) -> 
     Same as check_prompt_injection, but additionally returns the latency in seconds
     incurred by the safety evaluation.
     """
-    t0 = time.time()
+    t0 = time.perf_counter()
     if not text:
         return False, None, 0.0
 
     is_t1, reason1 = check_prompt_injection_tier1(text)
     if is_t1:
-        return True, f"tier1_regex: {reason1}", time.time() - t0
+        return True, f"tier1_regex: {reason1}", time.perf_counter() - t0
 
     if not use_tier2:
-        return False, None, time.time() - t0
+        return False, None, time.perf_counter() - t0
 
     is_t2, reason2, dt2 = check_prompt_injection_tier2(text)
-    total_dt = time.time() - t0
+    total_dt = time.perf_counter() - t0
     if is_t2:
         return True, f"tier2_classifier: {reason2}", total_dt
 

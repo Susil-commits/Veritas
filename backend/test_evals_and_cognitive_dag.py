@@ -97,21 +97,31 @@ def test_root_deficit_diagnostic_traversal():
 
 
 def test_offline_eval_harness():
+    import tempfile
     print("\n[TEST 4] Testing Offline Evaluation Benchmark Harness & Report Generation...")
-    report = generate_full_evaluation_report()
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp_rep = Path(tmpdir) / "benchmark_report.json"
+        report = generate_full_evaluation_report(
+            force_mock=True,
+            report_path=tmp_rep,
+            write_repo_artifacts=False,
+        )
+        assert tmp_rep.exists(), f"Expected report at {tmp_rep}"
     assert report["metadata"]["overall_status"] == "ALL_BENCHMARKS_PASSED"
     assert report["summary_metrics"]["answer_leakage_rate_pct"] == 0.0
     assert report["summary_metrics"]["symbolic_cas_precision_pct"] == 100.0
-    
-    # In mock mode, vision numbers are excluded from summary_metrics and verified in benchmark block
-    if "scratchpad_bounding_box_mean_iou" in report["summary_metrics"]:
+    assert report["benchmarks"]["live_langgraph_50turn"]["leakage_rate_pct"] is None
+
+    vision_bench = report["benchmarks"]["multimodal_vision_reticle"]
+    if vision_bench.get("mode") == "real":
         assert report["summary_metrics"]["scratchpad_bounding_box_mean_iou"] >= 0.70
     else:
-        vision_bench = report["benchmarks"]["multimodal_vision_reticle"]
         assert vision_bench["mode"] == "mock"
-        assert vision_bench["mock_mean_bounding_box_iou"] >= 0.70
+        assert vision_bench["mean_bounding_box_iou"] is None
+        assert vision_bench["misconception_precision_pct"] is None
+        assert report["summary_metrics"]["scratchpad_bounding_box_mean_iou"] is None
 
-    assert REPORT_PATH.exists(), f"Expected report at {REPORT_PATH}"
+    assert REPORT_PATH.exists(), f"Expected committed report at {REPORT_PATH}"
 
     print("   ✓ Master evaluation harness executed and verified benchmark_report.json.")
 

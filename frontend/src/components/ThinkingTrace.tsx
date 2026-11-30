@@ -63,7 +63,11 @@ export default function ThinkingTrace({ steps, isActive, sessionId }: Props) {
             <div className="trace-step-header">
               <span className="trace-node-pill">{step.node}</span>
               <span className="trace-tool-pill">{step.tool}</span>
-              <span className="trace-latency">{step.latency_ms.toFixed(1)}ms</span>
+              <span className="trace-latency">
+                {step.latency_ms !== null && step.latency_ms !== undefined
+                  ? `${step.latency_ms.toFixed(1)}ms`
+                  : 'null'}
+              </span>
               <span className={`trace-status trace-status--${step.status}`}>{step.status}</span>
             </div>
             <div className="trace-summary-line">{step.summary}</div>

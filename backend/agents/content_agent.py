@@ -1,6 +1,6 @@
 """
-Content Agent — RAG-based problem selection using pgvector + mastery state.
-Picks the NEXT problem targeted at the student's diagnosed skill gap.
+Adaptive Content Pipeline — deterministic problem selection via pgvector/lexical RAG + BKT mastery state
+(plus optional LLM session-summary narrative helper where the LLM decides phrasing).
 """
 # pyright: reportMissingImports=false
 import hashlib

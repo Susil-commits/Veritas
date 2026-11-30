@@ -1122,6 +1122,7 @@ async def upload_work(
                 evaluation_problem: dict[str, Any] = eval_prob_raw if isinstance(eval_prob_raw, dict) else current_problem
                 yield f"data: {json.dumps({'type': 'thinking', 'content': 'Checking your steps...'})}\n\n"
 
+                upload_trace_id = f"tr_{uuid.uuid4().hex[:12]}"
                 graph_input: TutorState = {
                     "student_id": str(current_state.get("student_id") or ""),
                     "student_name": str(current_state.get("student_name") or ""),
@@ -1140,6 +1141,8 @@ async def upload_work(
                     "diagnosis": None,
                     "agent_response": "",
                     "thinking_steps": ["Reading your handwritten work...", "Checking your steps..."],
+                    "trace_id": upload_trace_id,
+                    "trace_events": [],
                     "safety_flag": None,
                     "next_action": None,
                 }
@@ -1148,6 +1151,7 @@ async def upload_work(
                 graph_output = await graph.ainvoke(graph_input)
 
                 diagnosis: dict[str, Any] = graph_output.get("diagnosis") or {}
+                upload_node_traces = list(graph_output.get("trace_events") or [])
 
                 work_url = None
                 try:
@@ -1183,10 +1187,11 @@ async def upload_work(
                     mastery_pct = f"{cur_val*100:.0f}%"
                     yield f"data: {json.dumps({'type': 'thinking', 'content': 'Updating skill progress: ' + mastery_pct})}\n\n"
 
+                upload_eval_row_id: str | None = None
                 try:
                     session_id_str = str(current_state.get("session_id") or session_id)
                     student_id_str = str(current_state.get("student_id") or "")
-                    await asyncio.to_thread(
+                    upload_eval_row_id = await asyncio.to_thread(
                         record_session_event,
                         session_id=session_id_str,
                         student_id=student_id_str,
@@ -1194,7 +1199,13 @@ async def upload_work(
                         attempt_text=f"[Handwritten Work: {work_url}]" if work_url else str(diagnosis.get("ocr_text", "")),
                         is_correct=is_correct,
                         agent_response=str(diagnosis.get("corrective_question", "")),
+                        trace_id=upload_trace_id,
+                        node_traces=upload_node_traces,
                     )
+                    for tev in upload_node_traces:
+                        if not tev.get("eval_row_id"):
+                            tev["eval_row_id"] = upload_eval_row_id
+                        yield f"data: {json.dumps({'type': 'thinking', 'content': tev.get('summary', ''), 'event': tev})}\n\n"
                 except Exception as e:
                     print(f"[WARN] Supabase write failed: {e}")
 
@@ -1215,8 +1226,8 @@ async def upload_work(
 
                 curr_p = current_state.get("current_problem")
                 pub_next_prob = _public_problem(curr_p) if isinstance(curr_p, dict) else None
-                yield f"data: {json.dumps({'type': 'diagnosis', 'diagnosis': diagnosis, 'mastery_state': mastery_state, 'active_misconceptions': current_state.get('active_misconceptions', {}), 'next_problem': pub_next_prob})}\n\n"
-                yield f"data: {json.dumps({'type': 'done'})}\n\n"
+                yield f"data: {json.dumps({'type': 'diagnosis', 'diagnosis': diagnosis, 'mastery_state': mastery_state, 'active_misconceptions': current_state.get('active_misconceptions', {}), 'next_problem': pub_next_prob, 'trace_id': upload_trace_id, 'eval_row_id': upload_eval_row_id})}\n\n"
+                yield f"data: {json.dumps({'type': 'done', 'trace_id': upload_trace_id, 'eval_row_id': upload_eval_row_id})}\n\n"
         except asyncio.CancelledError:
             return
         except Exception as e:
@@ -1231,8 +1242,10 @@ async def upload_work(
                 "skill_gap": str(session_state.get("current_skill_id") or ""),
                 "skill_gap_name": "",
                 "corrective_question": "I had a momentary glitch reading your work. Can you describe what step you took, or try uploading once more?",
-                "bounding_hint": {"x": 10.0, "y": 20.0, "width": 80.0, "height": 22.0},
-                "bounding_box": {"x": 10.0, "y": 20.0, "width": 80.0, "height": 22.0},
+                "bounding_hint": None,
+                "bounding_box": None,
+                "localization_source": "fallback",
+                "localization_confidence": None,
             }
             fb_curr_prob = session_state.get("current_problem")
             fb_pub_prob = _public_problem(fb_curr_prob) if isinstance(fb_curr_prob, dict) else None

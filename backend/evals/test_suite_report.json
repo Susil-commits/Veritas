@@ -1,0 +1,170 @@
+{
+  "timestamp_utc": "2026-11-30T13:38:08.770203+00:00",
+  "mode": "mock",
+  "passed_count": 20,
+  "total_count": 20,
+  "total_duration_seconds": 199.55,
+  "all_passed": true,
+  "suites": [
+    {
+      "index": 1,
+      "script": "test_startup_smoke.py",
+      "name": "FastAPI Lifespan & LangGraph State Machine Smoke Test",
+      "passed": true,
+      "duration_seconds": 4.17,
+      "returncode": 0
+    },
+    {
+      "index": 2,
+      "script": "test_auth_p0_parent_isolation.py",
+      "name": "Parent Role Authorization & Isolation (P0)",
+      "passed": true,
+      "duration_seconds": 46.14,
+      "returncode": 0
+    },
+    {
+      "index": 3,
+      "script": "test_math_evaluator.py",
+      "name": "Deterministic Math Evaluator & Intent Parsing",
+      "passed": true,
+      "duration_seconds": 1.5,
+      "returncode": 0
+    },
+    {
+      "index": 4,
+      "script": "test_problem_turn_tracking.py",
+      "name": "Problem Turn Tracking & Attempt Isolation",
+      "passed": true,
+      "duration_seconds": 2.47,
+      "returncode": 0
+    },
+    {
+      "index": 5,
+      "script": "test_session_persistence.py",
+      "name": "Day-3 Resiliency & Session Persistence",
+      "passed": true,
+      "duration_seconds": 8.86,
+      "returncode": 0
+    },
+    {
+      "index": 6,
+      "script": "test_production_rls.py",
+      "name": "Production RLS & Credential Isolation",
+      "passed": true,
+      "duration_seconds": 8.33,
+      "returncode": 0
+    },
+    {
+      "index": 7,
+      "script": "test_safety.py",
+      "name": "Platform Safety & Socratic Guardrails",
+      "passed": true,
+      "duration_seconds": 0.75,
+      "returncode": 0
+    },
+    {
+      "index": 8,
+      "script": "test_auth_and_rag.py",
+      "name": "Student Scoping, Rate Limiting & RAG Retrieval",
+      "passed": true,
+      "duration_seconds": 4.34,
+      "returncode": 0
+    },
+    {
+      "index": 9,
+      "script": "test_parent_child_flow.py",
+      "name": "Parent-Child Architecture & Inactivity Alerts",
+      "passed": true,
+      "duration_seconds": 12.33,
+      "returncode": 0
+    },
+    {
+      "index": 10,
+      "script": "test_neo.py",
+      "name": "Neo AI Platform Assistant & Guardrails",
+      "passed": true,
+      "duration_seconds": 1.97,
+      "returncode": 0
+    },
+    {
+      "index": 11,
+      "script": "test_misconception_and_alerts.py",
+      "name": "Misconception State & Parent Alert Integration",
+      "passed": true,
+      "duration_seconds": 10.58,
+      "returncode": 0
+    },
+    {
+      "index": 12,
+      "script": "test_session_and_score_fixes.py",
+      "name": "Session Resumption & Score Protection",
+      "passed": true,
+      "duration_seconds": 19.64,
+      "returncode": 0
+    },
+    {
+      "index": 13,
+      "script": "test_game_progress_persistence.py",
+      "name": "Math Arcade Games & Relogin Persistence",
+      "passed": true,
+      "duration_seconds": 22.53,
+      "returncode": 0
+    },
+    {
+      "index": 14,
+      "script": "test_langgraph_routing.py",
+      "name": "LangGraph Hybrid Pipeline & Routing Paths",
+      "passed": true,
+      "duration_seconds": 3.98,
+      "returncode": 0
+    },
+    {
+      "index": 15,
+      "script": "test_evals_and_cognitive_dag.py",
+      "name": "Offline Evaluation & Cognitive DAG Benchmark Suite",
+      "passed": true,
+      "duration_seconds": 21.62,
+      "returncode": 0
+    },
+    {
+      "index": 16,
+      "script": "test_enterprise_security_and_resilience.py",
+      "name": "Enterprise AI Security & Resilience Gateway",
+      "passed": true,
+      "duration_seconds": 0.45,
+      "returncode": 0
+    },
+    {
+      "index": 17,
+      "script": "test_enterprise_routes.py",
+      "name": "Enterprise District & Audit Log API Endpoints",
+      "passed": true,
+      "duration_seconds": 4.09,
+      "returncode": 0
+    },
+    {
+      "index": 18,
+      "script": "test_harness_and_context.py",
+      "name": "Context Engineering & Pedagogical Harness Invariants",
+      "passed": true,
+      "duration_seconds": 1.73,
+      "returncode": 0
+    },
+    {
+      "index": 19,
+      "script": "test_mcp_routes.py",
+      "name": "Model Context Protocol (MCP) JSON-RPC & SSE Server",
+      "passed": true,
+      "duration_seconds": 2.11,
+      "returncode": 0
+    },
+    {
+      "index": 20,
+      "script": "test_upgrades_arcade_streak_genai.py",
+      "name": "Google GenAI Adapter, Authoritative Arcade & Activity Streaks",
+      "passed": true,
+      "duration_seconds": 21.93,
+      "returncode": 0
+    }
+  ]
+}

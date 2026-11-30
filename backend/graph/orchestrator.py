@@ -1,6 +1,6 @@
 """
-LangGraph Orchestrator — State machine orchestrating Safety Boundary & Socratic Tutor agents.
-Routes between: Safety Shield (harmful/injection boundary) and Socratic Tutor.
+LangGraph Hybrid Tutoring Pipeline — orchestrating deterministic pipeline nodes and LLM agents.
+Combines deterministic pipeline nodes (safety_node, content_node) and LLM agents (diagnostic_node, tutor_node).
 """
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 import asyncio
@@ -84,7 +84,7 @@ def make_trace_event(
     trace_id: str,
     node: str,
     tool: str,
-    latency_ms: float,
+    latency_ms: float | None,
     status: str,
     summary: str,
     eval_row_id: str | None = None,
@@ -93,7 +93,7 @@ def make_trace_event(
         "trace_id": trace_id,
         "node": node,
         "tool": tool,
-        "latency_ms": round(max(0.0, float(latency_ms)), 2),
+        "latency_ms": round(max(0.0, float(latency_ms)), 2) if latency_ms is not None else None,
         "status": status,
         "summary": summary,
         "eval_row_id": eval_row_id,
@@ -104,7 +104,7 @@ def make_trace_event(
 # ── Node Functions ───────────────────────────────────────────────────────────
 
 async def safety_node(state: TutorState) -> dict:
-    """Safety boundary agent — intercepts harmful or jailbreak prompts with pedagogical redirection."""
+    """Safety boundary pipeline — intercepts harmful or jailbreak prompts with pedagogical redirection."""
     t0 = time.perf_counter()
     trace_id = state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
     flag = state.get("safety_flag")
@@ -520,14 +520,14 @@ async def finalize_tutor_turn(
 
 async def content_node(state: TutorState) -> dict:
     """
-    Adaptive Content agent — selects next ZPD-targeted problem using pgvector RAG + BKT mastery.
+    Adaptive Content pipeline — deterministically selects next ZPD-targeted problem via pgvector RAG + BKT mastery.
     Invoked when problem_solved is True or when explicitly transitioning to the next problem.
     """
     t0_c = time.perf_counter()
     trace_id = state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
     trace_events = list(state.get("trace_events") or [])
     steps = list(state.get("thinking_steps") or [])
-    steps.append("Adaptive Content agent: selecting next ZPD-targeted challenge...")
+    steps.append("Adaptive Content pipeline: selecting next ZPD-targeted challenge...")
 
     mastery_state = dict(state.get("mastery_state") or {})
     curr_prob = state.get("current_problem") or {}
@@ -577,9 +577,9 @@ async def content_node(state: TutorState) -> dict:
         attempted.append(next_prob["id"])
 
     prob_title = next_prob.get("title", "Next Challenge") if next_prob else "Practice Problem"
-    steps.append(f"Adaptive Content agent: matched '{prob_title}' for skill standard {next_skill}")
+    steps.append(f"Adaptive Content pipeline: matched '{prob_title}' for skill standard {next_skill}")
 
-    c_summary = f"Adaptive Content agent: matched '{prob_title}' for skill standard {next_skill}"
+    c_summary = f"Adaptive Content pipeline: matched '{prob_title}' for skill standard {next_skill}"
     trace_events.append(make_trace_event(
         trace_id=trace_id,
         node="content_selector",
@@ -619,7 +619,7 @@ def entry_router(state: TutorState) -> str:
 
 
 def tutor_router(state: TutorState) -> str:
-    """Route from tutor: transition to content agent only when problem_solved is True; otherwise END."""
+    """Route from tutor: transition to content pipeline only when problem_solved is True; otherwise END."""
     if state.get("problem_solved"):
         return "content"
     return END
@@ -629,11 +629,11 @@ def tutor_router(state: TutorState) -> str:
 
 def build_graph() -> Any:
     """
-    Compile complete 4-agent Veritas LangGraph State Machine:
-    1. safety_node: Safety Boundary Agent
-    2. diagnostic_node: Diagnostic Vision Agent
-    3. tutor_node: Socratic Tutor Agent
-    4. content_node: Adaptive Content Agent
+    Compile Veritas LangGraph Tutoring Pipeline (deterministic nodes + LLM agents):
+    1. safety_node: Safety Boundary Pipeline
+    2. diagnostic_node: Diagnostic Vision Agent (LLM)
+    3. tutor_node: Socratic Tutor Agent (LLM)
+    4. content_node: Adaptive Content Pipeline
     """
     builder = StateGraph(TutorState)
 

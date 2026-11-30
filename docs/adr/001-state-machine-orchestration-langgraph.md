@@ -1,19 +1,19 @@
-# ADR 001: State Machine Orchestration via Compiled LangGraph
+# ADR 001: Hybrid Tutoring Pipeline Orchestration via Compiled LangGraph
 
 ## Status
 **Accepted** (2026-09-17)
 
 ## Context
-Educational dialogue systems require strict pedagogical boundaries. In an unconstrained multi-agent framework (such as raw AutoGen or CrewAI conversational loops), LLMs operate as free-form conversationalists. Under student frustration, adversarial probing, or ambiguity, unconstrained agents frequently default to calculating answers directly or drifting into infinite dialogue loops.
+Educational dialogue systems require strict pedagogical boundaries. In unconstrained conversational agent loops, LLMs frequently default to calculating answers directly or drifting when probed adversarially.
 
-We required an orchestration framework capable of:
-1. Enforcing deterministic routing before invoking expensive LLM inference.
+We required an orchestration pipeline capable of:
+1. Enforcing deterministic routing before invoking LLM inference.
 2. Intercepting prompt injections, jailbreaks, and distress signals with hard pedagogical redirection.
 3. Supporting state persistence and deterministic checkpointing across multi-turn sessions.
-4. Guaranteeing cycle detection and bounded recovery pathways when a student is stuck on a misconception.
+4. Guaranteeing bounded recovery pathways when a student is stuck on a misconception.
 
 ## Decision
-We implemented the core tutoring engine as a compiled **LangGraph state machine** (`backend/graph/orchestrator.py`):
+We implemented the core tutoring engine as a compiled **LangGraph hybrid pipeline** (`backend/graph/orchestrator.py`), reserving **"agent"** strictly for nodes where an LLM decides (`diagnostic_node`, `tutor_node`) and **"pipeline"** for deterministic code (`safety_node`, `content_node`, CAS verifier):
 
 ```
        [START]

@@ -1,0 +1,87 @@
+{
+  "metadata": {
+    "lexical_failures": 6,
+    "pgvector_failures": null,
+    "total_failures": 6
+  },
+  "failures": [
+    {
+      "mode": "lexical",
+      "case_id": 1,
+      "expected_skill": "3.OA.A.1",
+      "predicted_top1_skill": "6.EE.A.2",
+      "predicted_top1_title": "Translating Products and Sums",
+      "expected_difficulty_range": [
+        1,
+        2
+      ],
+      "predicted_top1_difficulty": 2,
+      "first_remediation_rank": 2
+    },
+    {
+      "mode": "lexical",
+      "case_id": 9,
+      "expected_skill": "3.OA.D.8",
+      "predicted_top1_skill": "6.EE.A.2",
+      "predicted_top1_title": "Two-Part Expression: Ticket Prices",
+      "expected_difficulty_range": [
+        1,
+        2
+      ],
+      "predicted_top1_difficulty": 2,
+      "first_remediation_rank": 2
+    },
+    {
+      "mode": "lexical",
+      "case_id": 13,
+      "expected_skill": "4.NF.A.1",
+      "predicted_top1_skill": "4.NF.A.1",
+      "predicted_top1_title": "Equivalent Fraction Matching",
+      "expected_difficulty_range": [
+        1,
+        2
+      ],
+      "predicted_top1_difficulty": 2,
+      "first_remediation_rank": 2
+    },
+    {
+      "mode": "lexical",
+      "case_id": 28,
+      "expected_skill": "5.NF.B.7",
+      "predicted_top1_skill": "4.NF.B.4",
+      "predicted_top1_title": "Soup Kitchen Multi-Batch Cooking",
+      "expected_difficulty_range": [
+        3,
+        5
+      ],
+      "predicted_top1_difficulty": 4,
+      "first_remediation_rank": 2
+    },
+    {
+      "mode": "lexical",
+      "case_id": 33,
+      "expected_skill": "6.EE.B.7",
+      "predicted_top1_skill": "6.EE.B.7",
+      "predicted_top1_title": "Solving Division Equation",
+      "expected_difficulty_range": [
+        1,
+        2
+      ],
+      "predicted_top1_difficulty": 2,
+      "first_remediation_rank": 2
+    },
+    {
+      "mode": "lexical",
+      "case_id": 36,
+      "expected_skill": "6.EE.B.7",
+      "predicted_top1_skill": "7.EE.B.4",
+      "predicted_top1_title": "Negative Coefficient Inequality with Sign Flip",
+      "expected_difficulty_range": [
+        3,
+        5
+      ],
+      "predicted_top1_difficulty": 4,
+      "first_remediation_rank": 2
+    }
+  ]
+}
