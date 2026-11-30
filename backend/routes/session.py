@@ -7,12 +7,13 @@ import uuid
 import json
 import asyncio
 import datetime
+import time
 from typing import Any, AsyncGenerator, Optional
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, UploadFile, File, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from graph.orchestrator import TutorState, finalize_tutor_turn
+from graph.orchestrator import TutorState, finalize_tutor_turn, make_trace_event
 from agents.tutor_agent import stream_tutor_agent_events
 from bkt.tracker import initialize_mastery, get_next_skill, update_mastery
 from db.supabase_client import get_supabase
@@ -22,6 +23,7 @@ from auth import (
     verify_session_access,
     verify_student_caller,
     revoke_session_token,
+    _is_session_revoked,
 )
 from rate_limiter import limiter
 from safety import (
@@ -43,6 +45,7 @@ from session_manager import (
     evict_session,
     evict_student_sessions,
     record_session_event,
+    get_trace_eval_record,
     get_session_lock,
     get_student_misconceptions,
     clear_student_misconceptions,
@@ -633,12 +636,16 @@ async def send_message(
     if not clean_message:
         raise HTTPException(status_code=400, detail="Message cannot be empty.")
 
-    # Enterprise Zero-PII Redaction (FERPA / COPPA) before LLM prompt assembly
+    trace_id = f"tr_{uuid.uuid4().hex[:12]}"
+    t0_pre = time.perf_counter()
+
+    # Zero-PII Redaction (designed toward COPPA & FERPA data minimization) before LLM prompt assembly
     clean_message, pii_mapping = redact_pii(clean_message)
 
     # Offload safety evaluation to threadpool so the asyncio event loop is never blocked
     is_injection, injection_reason = await asyncio.to_thread(check_prompt_injection, clean_message)
     is_harmful, harm_category = await asyncio.to_thread(check_harmful_content, clean_message)
+    pre_latency_ms = (time.perf_counter() - t0_pre) * 1000.0
 
     if is_injection:
         record_security_event("prompt_injection_blocked", {
@@ -646,9 +653,31 @@ async def send_message(
             "reason": injection_reason,
             "preview": clean_message[:80],
         })
+        blocked_ev = make_trace_event(
+            trace_id=trace_id,
+            node="safety_filter",
+            tool="tier1+tier2_classifier",
+            latency_ms=pre_latency_ms,
+            status="blocked",
+            summary=f"Safety boundary triggered ({injection_reason or 'prompt_injection'})",
+        )
+        eval_row_id = await asyncio.to_thread(
+            record_session_event,
+            session_id=req.session_id,
+            student_id=str(session_state.get("student_id") or ""),
+            problem_id=(session_state.get("current_problem") or {}).get("id"),
+            attempt_text=clean_message,
+            is_correct=False,
+            agent_response=SOCRATIC_BOUNDARY_RESPONSE,
+            trace_id=trace_id,
+            node_traces=[blocked_ev],
+        )
+        blocked_ev["eval_row_id"] = eval_row_id
+
         async def _injection_stream() -> AsyncGenerator[str, None]:
+            yield f"data: {json.dumps({'type': 'thinking', 'content': blocked_ev['summary'], 'event': blocked_ev})}\n\n"
             yield f"data: {json.dumps({'type': 'response', 'content': SOCRATIC_BOUNDARY_RESPONSE, 'done': True})}\n\n"
-            yield f"data: {json.dumps({'type': 'done', 'mastery_state': session_state.get('mastery_state', {}), 'problem_solved': False})}\n\n"
+            yield f"data: {json.dumps({'type': 'done', 'mastery_state': session_state.get('mastery_state', {}), 'problem_solved': False, 'trace_id': trace_id, 'eval_row_id': eval_row_id})}\n\n"
         return StreamingResponse(_injection_stream(), media_type="text/event-stream", headers=SSE_HEADERS)
 
     if is_harmful:
@@ -663,11 +692,17 @@ async def send_message(
     async def event_stream() -> AsyncGenerator[str, None]:
         try:
             async with get_session_lock(req.session_id):
-                yield f"data: {json.dumps({'type': 'thinking', 'content': 'Analyzing response...'})}\n\n"
-
+                pre_event = make_trace_event(
+                    trace_id=trace_id,
+                    node="safety_filter",
+                    tool="pii_redactor+tier1_tier2",
+                    latency_ms=pre_latency_ms,
+                    status="blocked" if is_harmful else "ok",
+                    summary="Safety & PII check passed" if not is_harmful else f"Harmful category flagged ({harm_category})",
+                )
+                yield f"data: {json.dumps({'type': 'thinking', 'content': pre_event['summary'], 'event': pre_event})}\n\n"
                 thinking_step_initial = "Reading your thought..."
-                yield f"data: {json.dumps({'type': 'thinking', 'content': thinking_step_initial})}\n\n"
-                await asyncio.sleep(0.1)
+                await asyncio.sleep(0.05)
 
                 latest_state = await asyncio.to_thread(get_session, req.session_id)
                 current_state = latest_state or session_state
@@ -691,6 +726,8 @@ async def send_message(
                     "diagnosis": current_state.get("diagnosis"),
                     "agent_response": "",
                     "thinking_steps": [thinking_step_initial],
+                    "trace_id": trace_id,
+                    "trace_events": [pre_event],
                     "safety_flag": safety_flag,
                     "next_action": None,
                 }
@@ -783,9 +820,7 @@ async def send_message(
                     inv_buffer = None
 
                 steps = graph_output.get("thinking_steps") or []
-                for step_content in steps:
-                    if step_content != thinking_step_initial:
-                        yield f"data: {json.dumps({'type': 'thinking', 'content': step_content})}\n\n"
+                node_traces = list(graph_output.get("trace_events") or [pre_event])
 
                 current_state["latest_input"] = clean_message
                 current_state["latest_image_bytes"] = None
@@ -800,7 +835,7 @@ async def send_message(
                 turn_correctness: bool | None = True if problem_solved else (False if is_final_attempt else None)
 
                 await asyncio.to_thread(save_session, req.session_id, current_state)
-                await asyncio.to_thread(
+                eval_row_id = await asyncio.to_thread(
                     record_session_event,
                     session_id=req.session_id,
                     student_id=current_state["student_id"],
@@ -808,7 +843,14 @@ async def send_message(
                     attempt_text=clean_message,
                     is_correct=turn_correctness,
                     agent_response=response,
+                    trace_id=trace_id,
+                    node_traces=node_traces,
                 )
+                for ev in node_traces:
+                    if ev is pre_event:
+                        continue
+                    enriched_ev = {**ev, "eval_row_id": eval_row_id, "trace_id": trace_id}
+                    yield f"data: {json.dumps({'type': 'thinking', 'content': enriched_ev['summary'], 'event': enriched_ev})}\n\n" 
                 final_mastery = current_state.get("mastery_state", {})
 
             if not streamed_live_tokens:
@@ -829,7 +871,7 @@ async def send_message(
                 else response
             )
             yield f"data: {json.dumps({'type': 'response', 'content': final_response, 'done': True})}\n\n"
-            yield f"data: {json.dumps({'type': 'done', 'mastery_state': final_mastery, 'problem_solved': problem_solved})}\n\n"
+            yield f"data: {json.dumps({'type': 'done', 'mastery_state': final_mastery, 'problem_solved': problem_solved, 'trace_id': trace_id, 'eval_row_id': eval_row_id})}\n\n"
         except asyncio.CancelledError:
             return
         except Exception as e:
@@ -1203,3 +1245,40 @@ async def upload_work(
         media_type="text/event-stream",
         headers=SSE_HEADERS,
     )
+
+
+@router.get("/{session_id}/traces/{trace_id}")
+async def get_session_trace_eval_row(
+    session_id: str,
+    trace_id: str,
+    auth: dict = Depends(verify_student_caller),
+):
+    """Retrieve structured per-node trace telemetry and its linked stored eval/session event row."""
+    if _is_session_revoked(session_id):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session has been revoked. Please start a new session.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    if auth.get("role") != "student":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Student session authentication required",
+        )
+    if auth.get("sid") and auth["sid"] != session_id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Session mismatch: token was issued for session {auth.get('sid')}, not {session_id}",
+        )
+    state = await asyncio.to_thread(get_session, session_id)
+    if not state:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    caller_sub = auth.get("sub")
+    if caller_sub and caller_sub != state.get("student_id"):
+        raise HTTPException(status_code=403, detail="Access denied: caller does not own this session")
+
+    record = await asyncio.to_thread(get_trace_eval_record, trace_id)
+    if not record or record.get("session_id") != session_id:
+        raise HTTPException(status_code=404, detail="Trace record not found for this session")
+    return record

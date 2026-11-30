@@ -1,13 +1,13 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { Diagnosis, Problem } from '../lib/api'
+import type { Diagnosis, Problem, TraceStepEvent } from '../lib/api'
 import { streamDiagnosis } from '../lib/api'
 import { PenTool, Upload, Camera } from 'lucide-react'
 import './WorkUpload.css'
 
 interface Props {
   sessionId: string
-  onThinking: (step: string) => void
+  onThinking: (step: string | TraceStepEvent) => void
   onDiagnosis: (d: Diagnosis, mastery: Record<string, number>, next: Problem | null) => void
   disabled?: boolean
 }

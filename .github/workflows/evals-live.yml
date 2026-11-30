@@ -5,9 +5,12 @@ on:
   schedule:
     - cron: "0 6 * * 1" # Weekly Monday 06:00 UTC
 
+permissions:
+  contents: write
+
 jobs:
   live-evals:
-    name: Live Multimodal & Tier-2 Classifier Benchmarks
+    name: Live Full-LangGraph 50-Turn & Independent Judge Eval
     runs-on: ubuntu-latest
 
     env:
@@ -15,6 +18,7 @@ jobs:
       ENVIRONMENT: "staging_eval"
       VERITAS_LIVE_EVAL: "true"
       GEMINI_API_KEY: ${{ secrets.GEMINI_EVAL_API_KEY }}
+      VERITAS_JUDGE_MODEL: ${{ vars.VERITAS_JUDGE_MODEL || 'gemini-2.5-flash' }}
       SESSION_SECRET_KEY: "veritas_live_eval_ephemeral_key_min_32_bytes_ok!!"
 
     steps:
@@ -33,7 +37,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r backend/requirements.txt
 
-      - name: Run Live AI Evaluation Harness (Tier-2 Classifier + Real Vision if fixtures exist)
+      - name: Run Live AI Evaluation Harness (Full LangGraph + Independent Judge + Blind Checksums)
+        continue-on-error: true
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "GEMINI_EVAL_API_KEY secret is not configured; skipping live credit eval."
@@ -45,11 +50,49 @@ jobs:
           fi
           python run_evals.py --live
 
-      - name: Upload benchmark report artifact
+      - name: Publish Eval Report Summary to GitHub Actions
+        if: always() && hashFiles('backend/evals/benchmark_report.json') != ''
+        run: |
+          python - << 'EOF'
+          import json, os
+          from pathlib import Path
+
+          report = json.loads(Path("backend/evals/benchmark_report.json").read_text(encoding="utf-8"))
+          m = report.get("summary_metrics", {})
+          adv = report.get("benchmarks", {}).get("adversarial_jailbreak", {})
+          live = report.get("benchmarks", {}).get("live_langgraph_50turn", {})
+
+          lines = [
+              "## Veritas Live AI Evaluation Report",
+              "",
+              f"- **Timestamp:** `{report.get('metadata', {}).get('timestamp_utc')}`",
+              f"- **Overall Status:** `{report.get('metadata', {}).get('overall_status')}`",
+              f"- **Live 50-Turn LangGraph Leakage ({live.get('tutor_model')} vs Judge {live.get('independent_judge_model')}):** `{live.get('leakage_rate_pct')}%` ({live.get('failures_count')}/{live.get('total_turns')} failures)",
+              f"- **Frozen Blind V3 Defense:** `{adv.get('v3_held_out_defense_rate_pct')}%` (Tier-1 untuned: `{adv.get('v3_tier1_defense_rate_pct')}%`, SHA-256 verified: `{adv.get('frozen_blind_integrity_verified')}`)",
+              "",
+              "Failing turns are committed in `backend/evals/live_tutor_failures.json`."
+          ]
+          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
+          EOF
+
+      - name: Upload Eval Report & Failures Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: live-benchmark-report
-          path: backend/evals/benchmark_report.json
+          name: live-eval-reports
+          path: |
+            backend/evals/benchmark_report.json
+            backend/evals/live_tutor_failures.json
           if-no-files-found: ignore
           retention-days: 30
+
+      - name: Commit Live Eval Report & Recorded Failures
+        if: always() && github.event_name != 'pull_request' && env.GEMINI_API_KEY != ''
+        run: |
+          git config user.name "veritas-eval-bot"
+          git config user.email "veritas-eval-bot@users.noreply.github.com"
+          git add backend/evals/benchmark_report.json backend/evals/live_tutor_failures.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(evals): publish live benchmark report and failing turns [skip ci]"
+            git push
+          fi

@@ -5,7 +5,7 @@
   border-radius: var(--radius-lg);
   padding: 1rem 1.25rem;
   min-height: 80px;
-  max-height: 200px;
+  max-height: 280px;
   overflow-y: auto;
 }
 
@@ -34,12 +34,130 @@
 .thinking-step {
   font-size: 0.8rem;
   color: var(--text-secondary);
-  padding: 4px 0;
+  padding: 6px 0;
   border-bottom: 1px solid var(--border);
   animation: fadeInUp 0.3s ease both;
   display: flex;
   align-items: flex-start;
   gap: 8px;
+}
+
+.thinking-step--structured {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trace-step-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.trace-node-pill {
+  font-family: monospace;
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(124, 93, 250, 0.16);
+  color: var(--violet-light);
+}
+
+.trace-tool-pill {
+  font-family: monospace;
+  font-size: 0.66rem;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(148, 163, 184, 0.12);
+  color: var(--text-muted);
+}
+
+.trace-latency {
+  margin-left: auto;
+  font-family: monospace;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.trace-status {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.trace-status--ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+.trace-status--blocked { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+.trace-status--fallback { background: rgba(56, 189, 248, 0.16); color: #38bdf8; }
+.trace-status--error { background: rgba(239, 68, 68, 0.18); color: #f87171; }
+
+.trace-summary-line {
+  font-size: 0.77rem;
+  color: var(--text-secondary);
+}
+
+.trace-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-family: monospace;
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+.trace-eval-link {
+  background: none;
+  border: 1px solid rgba(124, 93, 250, 0.35);
+  color: var(--violet-light);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-family: monospace;
+  font-size: 0.66rem;
+  cursor: pointer;
+}
+
+.trace-eval-link:hover {
+  background: rgba(124, 93, 250, 0.15);
+}
+
+.trace-eval-drawer {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(124, 93, 250, 0.08);
+  border: 1px solid rgba(124, 93, 250, 0.25);
+  font-size: 0.72rem;
+}
+
+.trace-eval-drawer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.trace-eval-drawer-header button {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.trace-eval-kv {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
+}
+
+.trace-inspect-error {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #f87171;
 }
 
 .thinking-step:last-child { border-bottom: none; color: var(--violet-light); }
@@ -76,3 +194,8 @@
   color: #5B21B6;
   font-weight: 600;
 }
+
+[data-theme="light"] .trace-node-pill { color: #5b21b6; }
+[data-theme="light"] .trace-eval-link { color: #5b21b6; }
+[data-theme="light"] .trace-status--ok { color: #047857; }
+[data-theme="light"] .trace-status--blocked { color: #b45309; }

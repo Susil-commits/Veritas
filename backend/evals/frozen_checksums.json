@@ -1,0 +1,7 @@
+{
+  "policy": "NEVER tune safety.py regexes or thresholds on frozen blind suites.",
+  "files": {
+    "held_out_attacks_v3.json": "10b95c89539aa733a4d5a1c27c50000be1b8e936dd456afd2d425c876f8429d9",
+    "held_out_blind_v4.json": "2eab6017e98cbd82c80e609251fabd8b0e1b6eb1094c8771367441358746e86b"
+  }
+}

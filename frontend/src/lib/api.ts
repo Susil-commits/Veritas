@@ -404,12 +404,47 @@ export async function resetSession(
 }
 
 
+export interface TraceStepEvent {
+  trace_id: string
+  node: string
+  tool: string
+  latency_ms: number
+  status: 'ok' | 'blocked' | 'fallback' | 'error' | string
+  summary: string
+  eval_row_id?: string | null
+  timestamp?: string
+}
+
+export interface TraceEvalRecord {
+  trace_id: string
+  eval_row_id: string
+  session_id: string
+  student_id: string
+  problem_id: string | null
+  attempt_text: string | null
+  is_correct: boolean | null
+  agent_response: string | null
+  node_traces: TraceStepEvent[]
+  created_at: string
+}
+
+export async function getSessionTraceEval(sessionId: string, traceId: string): Promise<TraceEvalRecord> {
+  const { data } = await api.get<TraceEvalRecord>(`/session/${sessionId}/traces/${traceId}`, {
+    headers: getAuthHeaders(),
+  })
+  return data
+}
+
 export function streamMessage(
   sessionId: string,
   message: string,
-  onThinking: (step: string) => void,
+  onThinking: (step: string | TraceStepEvent) => void,
   onResponse: (text: string, done: boolean) => void,
-  onDone: (masteryState: Record<string, number>, problemSolved?: boolean) => void,
+  onDone: (
+    masteryState: Record<string, number>,
+    problemSolved?: boolean,
+    traceMeta?: { trace_id?: string; eval_row_id?: string },
+  ) => void,
   onError?: (err: any) => void,
 ) {
   const url = `${BASE_URL}/session/message`
@@ -451,7 +486,7 @@ export function streamMessage(
       if (!line.startsWith('data: ')) return
       try {
         const payload = JSON.parse(line.slice(6))
-        if (payload.type === 'thinking') onThinking(payload.content)
+        if (payload.type === 'thinking') onThinking(payload.event || payload.content)
         if (payload.type === 'token') {
           accumulated += payload.content
           onResponse(accumulated, false)
@@ -460,7 +495,7 @@ export function streamMessage(
           accumulated = payload.content
           onResponse(accumulated, payload.done)
         }
-        if (payload.type === 'done') onDone(payload.mastery_state ?? {}, Boolean(payload.problem_solved))
+        if (payload.type === 'done') onDone(payload.mastery_state ?? {}, Boolean(payload.problem_solved), { trace_id: payload.trace_id, eval_row_id: payload.eval_row_id })
       } catch {}
     }
 
@@ -482,7 +517,7 @@ export function streamMessage(
 export function streamDiagnosis(
   sessionId: string,
   file: File,
-  onThinking: (step: string) => void,
+  onThinking: (step: string | TraceStepEvent) => void,
   onDiagnosis: (diagnosis: Diagnosis, masteryState: Record<string, number>, nextProblem: Problem | null) => void,
   onError?: (err: any) => void,
 ) {
@@ -520,7 +555,7 @@ export function streamDiagnosis(
         if (!line.startsWith('data: ')) continue
         try {
           const payload = JSON.parse(line.slice(6))
-          if (payload.type === 'thinking') onThinking(payload.content)
+          if (payload.type === 'thinking') onThinking(payload.event || payload.content)
           if (payload.type === 'diagnosis') {
             onDiagnosis(payload.diagnosis, payload.mastery_state, payload.next_problem)
           }

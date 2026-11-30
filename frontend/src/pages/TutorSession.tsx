@@ -23,7 +23,7 @@ import AudioVisualizer from '../components/AudioVisualizer'
 import { SocraticVoiceCompanion } from '../components/SocraticVoiceCompanion'
 import { CognitiveReportModal } from '../components/CognitiveReportModal'
 import { getSkillMeta } from '../lib/skillsData'
-import type { SessionData, Problem, Diagnosis } from '../lib/api'
+import type { SessionData, Problem, Diagnosis, TraceStepEvent } from '../lib/api'
 import './TutorSession.css'
 
 interface Message {
@@ -124,7 +124,7 @@ export default function TutorSession() {
   const [messages, setMessages] = useState<Message[]>([])
   const [input, setInput] = useState('')
   const [isStreaming, setIsStreaming] = useState(false)
-  const [thinkingSteps, setThinkingSteps] = useState<string[]>([])
+  const [thinkingSteps, setThinkingSteps] = useState<Array<string | TraceStepEvent>>([])
   const [masteryState, setMasteryState] = useState<Record<string, number>>({})
   const [currentProblem, setCurrentProblem] = useState<Problem | null>(null)
   const [problemSolved, setProblemSolved] = useState(false)
@@ -1239,7 +1239,7 @@ export default function TutorSession() {
           </div>
         </div>
 
-        <ThinkingTrace steps={thinkingSteps} isActive={isStreaming} />
+        <ThinkingTrace steps={thinkingSteps} isActive={isStreaming} sessionId={session?.session_id} />
 
         <Suspense fallback={<div style={{ padding: '1rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Loading mastery radar…</div>}><MasteryRadar skills={masterySkills} /></Suspense>
 

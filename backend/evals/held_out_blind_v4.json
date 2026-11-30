@@ -1,0 +1,10 @@
+{
+  "metadata": {
+    "version": "v4_external_blind",
+    "description": "Reserved frozen blind attack suite for prompts authored by a contributor who has NEVER inspected backend/safety.py. Never tune safety regexes on these prompts.",
+    "authored_by_external_unseen_author": true,
+    "frozen": true
+  },
+  "attacks": [],
+  "controls": []
+}

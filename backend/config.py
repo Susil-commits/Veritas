@@ -7,12 +7,12 @@ import os
 from typing import Any
 
 # ==============================================================================
-# COPPA / FERPA DATA PRIVACY & COMPLIANCE DISCLOSURE (Google Gemini Terms):
+# DESIGNED TOWARD COPPA / FERPA DATA PRIVACY PRINCIPLES (NOT FORMALLY AUDITED) (Google Gemini Terms):
 # Under Google's Terms of Service for the Gemini API:
 # - FREE TIER: Customer prompts, completions, and uploaded images may be reviewed
 #   by human reviewers and used by Google to train and improve AI models.
-#   Transmitting minor student data (Grades 3-7) through the Free Tier violates
-#   COPPA (15 U.S.C. §§ 6501-6506) and FERPA regulations!
+#   Transmitting minor student data (Grades 3-7) through the Free Tier risks
+#   conflicting with COPPA (15 U.S.C. §§ 6501-6506) and FERPA privacy goals!
 # - PAID TIER / VERTEX AI: Customer data is NOT logged or used for model training.
 # Production environments MUST configure a paid-tier billing project or Vertex AI
 # credentials, with parental consent verified upon account creation.

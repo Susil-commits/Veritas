@@ -5,7 +5,7 @@ Provides B2B APIs for:
 2. Schools (/enterprise/schools)
 3. Classrooms & Cohorts (/enterprise/classrooms)
 4. Student Enrollments (/enterprise/classrooms/{classroom_id}/enroll)
-5. SOC-2 / FERPA Audit Logs (/enterprise/audit-logs)
+5. Audit Logs designed toward institutional K-12 governance (/enterprise/audit-logs)
 """
 import logging
 from typing import Any, Optional
@@ -241,7 +241,7 @@ async def list_classroom_students(
     offset: int = Query(0, ge=0),
     auth: dict = Depends(verify_enterprise_caller),
 ):
-    """Lists students enrolled in a classroom cohort with FERPA role-based scoping and pagination support."""
+    """Lists students enrolled in a classroom cohort using role-based scoping designed toward FERPA data minimization (not formally audited)."""
     supabase = get_supabase()
     await _verify_classroom_tenant_scope(supabase, classroom_id, auth)
     res = await db_exec(

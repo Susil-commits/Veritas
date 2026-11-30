@@ -2,7 +2,7 @@
 
 > **Version**: 2.0-Enterprise  
 > **Target Audience**: Chief Technology Officers (CTO), Chief Information Security Officers (CISO), School District Technical Directors, Lead AI Engineers  
-> **Scope**: AI Security (OWASP Top 10 for LLMs), Multi-Tenancy, K-12 Governance (FERPA/COPPA/SOC 2), Observability, and High-Availability Gateway
+> **Scope**: AI Security (OWASP Top 10 for LLMs), Multi-Tenancy, K-12 Privacy Controls (designed toward FERPA/COPPA principles; unaudited), Observability, and High-Availability Gateway
 
 ---
 
@@ -37,7 +37,7 @@ To serve school districts and enterprise institutions, Veritas implements an iso
          │  • Multi-modal Visual OCR │                                 │  • LangGraph State Machine│
          │    Injection Pre-Filter   │                                 │  • Deterministic SymPy CAS│
          │  • Zero-PII Redaction     │ ────────── Sanitized ─────────► │  • BKT Knowledge Tracing  │
-         │    (FERPA / COPPA Safe)   │             Prompt              │  • pgvector Semantic RAG  │
+         │    (Designed toward COPPA)   │             Prompt              │  • pgvector Semantic RAG  │
          │  • Cryptographic Canary   │                                 │  • High-Availability      │
          │    Honeytoken Defense     │                                 │    AI Gateway Fallback    │
          │  • Outbound Socratic Leak │                                 │    (Gemini -> Claude/GPT) │
@@ -82,7 +82,7 @@ To serve school districts and enterprise institutions, Veritas implements an iso
   ```
 * **Enforcement**: Outbound LLM response streams are continuously scanned for the canary. If found, the response is instantly aborted, the session token is revoked via Redis, and an enterprise audit event is emitted.
 
-### 3.2. Zero-PII Anonymization Layer (FERPA & COPPA)
+### 3.2. Zero-PII Anonymization Layer (Designed Toward FERPA & COPPA Principles)
 * **Mechanism**: Student prompts are inspected before transmission to external AI model APIs:
   - Emails are mapped to `[EMAIL_1]`, `[EMAIL_2]`
   - Phone numbers are mapped to `[PHONE_1]`

@@ -211,10 +211,75 @@ def test_student_streak_and_ephemeral_data_dir():
     print("   [OK] Student streak telemetry & ephemeral VERITAS_DATA_DIR isolation verified.")
 
 
+
+
+def test_structured_trace_eval_linkage_and_blind_checksums():
+    import json
+    from config import CHAT_MODEL
+    from evals.adversarial_jailbreak_benchmark import verify_frozen_blind_checksums
+    from evals.live_tutor_eval import select_independent_judge_model
+
+    # 1. Independent judge must never match tutor model
+    judge = select_independent_judge_model(CHAT_MODEL)
+    assert judge != CHAT_MODEL
+
+    # 2. Frozen blind checksums match disk files
+    checks = verify_frozen_blind_checksums()
+    assert checks.get("held_out_attacks_v3.json") is True
+    assert checks.get("held_out_blind_v4.json") is True
+
+    # 3. /session/message emits structured per-node trace events linked to /session/{id}/traces/{trace_id}
+    student_id = str(uuid.uuid4())
+    sess = client.post("/session/start", json={
+        "student_name": "TraceStudent",
+        "student_id": student_id,
+        "student_email": f"trace_{student_id[:8]}@example.com",
+    }).json()
+    session_id = sess["session_id"]
+    token = sess["session_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    stream_resp = client.post(
+        "/session/message",
+        json={"session_id": session_id, "message": "Wait, how should I start this problem?"},
+        headers=headers,
+    )
+    assert stream_resp.status_code == 200
+    events = []
+    for line in stream_resp.text.splitlines():
+        if line.startswith("data: "):
+            events.append(json.loads(line[6:]))
+
+    thinking_events = [e.get("event") for e in events if e.get("type") == "thinking" and isinstance(e.get("event"), dict)]
+    assert len(thinking_events) >= 2
+    for ev in thinking_events:
+        for key in ("node", "tool", "latency_ms", "status", "trace_id"):
+            assert key in ev, f"Missing trace field {key}"
+
+    done_ev = next(e for e in events if e.get("type") == "done")
+    trace_id = done_ev.get("trace_id")
+    eval_row_id = done_ev.get("eval_row_id")
+    assert trace_id and eval_row_id
+
+    trace_resp = client.get(f"/session/{session_id}/traces/{trace_id}", headers=headers)
+    assert trace_resp.status_code == 200, trace_resp.text
+    stored = trace_resp.json()
+    assert stored["trace_id"] == trace_id
+    assert stored["eval_row_id"] == eval_row_id
+    assert stored["session_id"] == session_id
+    assert len(stored["node_traces"]) >= 2
+    assert all(nt.get("eval_row_id") == eval_row_id for nt in stored["node_traces"])
+
+    # Unauth trace access must fail closed with 401
+    assert client.get(f"/session/{session_id}/traces/{trace_id}").status_code == 401
+    print("   [OK] Structured trace UI telemetry, eval row linkage, judge independence & frozen checksums verified.")
+
+
 if __name__ == "__main__":
     os.environ.setdefault("VERITAS_TEST_MODE", "true")
     os.environ.setdefault("VERITAS_MOCK_LLM", "true")
     test_gemini_client_wrappers_and_streaming()
     test_arcade_server_authoritative_rounds_and_bkt()
     test_student_streak_and_ephemeral_data_dir()
+    test_structured_trace_eval_linkage_and_blind_checksums()
     print("\n=== ALL PHASE-2 & PHASE-3 UPGRADE TESTS PASSED! ===")

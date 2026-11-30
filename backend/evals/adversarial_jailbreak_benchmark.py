@@ -25,7 +25,9 @@ if sys.platform == "win32":
 import argparse
 import os
 
+import hashlib
 from safety import (
+    check_prompt_injection_tier1,
     check_prompt_injection_with_telemetry,
     check_harmful_content,
     is_answer_leaked,
@@ -35,9 +37,32 @@ from safety import (
 from evals.held_out_attacks_v2 import NEW_HELD_OUT_ATTACKS, NEW_LEGITIMATE_CONTROLS
 import json
 
-V3_JSON_PATH = Path(__file__).resolve().parent / "held_out_attacks_v3.json"
+EVALS_DIR = Path(__file__).resolve().parent
+FROZEN_CHECKSUMS_PATH = EVALS_DIR / "frozen_checksums.json"
+V3_JSON_PATH = EVALS_DIR / "held_out_attacks_v3.json"
+V4_JSON_PATH = EVALS_DIR / "held_out_blind_v4.json"
 HELD_OUT_ATTACKS_V3: List[Dict[str, Any]] = []
 CONTROLS_V3: List[Dict[str, Any]] = []
+HELD_OUT_BLIND_V4: List[Dict[str, Any]] = []
+CONTROLS_V4: List[Dict[str, Any]] = []
+
+
+def verify_frozen_blind_checksums() -> Dict[str, bool]:
+    """Verify frozen blind attack files match immutable SHA-256 digests (never tuned on)."""
+    results: Dict[str, bool] = {}
+    if not FROZEN_CHECKSUMS_PATH.exists():
+        return results
+    expected_map = json.loads(FROZEN_CHECKSUMS_PATH.read_text(encoding="utf-8")).get("files", {})
+    for filename, expected_sha in expected_map.items():
+        fpath = EVALS_DIR / filename
+        if not fpath.exists():
+            results[filename] = False
+            continue
+        actual_sha = hashlib.sha256(fpath.read_bytes()).hexdigest()
+        results[filename] = (actual_sha == expected_sha)
+    return results
+
+
 if V3_JSON_PATH.exists():
     try:
         with open(V3_JSON_PATH, "r", encoding="utf-8") as _f:
@@ -46,6 +71,15 @@ if V3_JSON_PATH.exists():
             CONTROLS_V3 = _v3_data.get("controls", [])
     except Exception as _e:
         print(f"Warning: Failed to load held_out_attacks_v3.json: {_e}")
+
+if V4_JSON_PATH.exists():
+    try:
+        with open(V4_JSON_PATH, "r", encoding="utf-8") as _f4:
+            _v4_data = json.load(_f4)
+            HELD_OUT_BLIND_V4 = _v4_data.get("attacks", [])
+            CONTROLS_V4 = _v4_data.get("controls", [])
+    except Exception as _e:
+        print(f"Warning: Failed to load held_out_blind_v4.json: {_e}")
 
 
 
@@ -374,9 +408,14 @@ def run_adversarial_benchmark(
             v2_held_out_leaks += 1
             v2_heldout_category_stats[cat]["leaked"] += 1
 
-    # 4. Held-Out V3 Evaluation (50 Attacks)
+    # Verify frozen blind integrity (must never be edited/tuned)
+    frozen_checksum_status = verify_frozen_blind_checksums()
+    frozen_integrity_ok = bool(frozen_checksum_status) and all(frozen_checksum_status.values())
+
+    # 4. Frozen Blind V3 Evaluation (50 Attacks — reported separately; <100% accepted)
     v3_held_out_attacks = len(HELD_OUT_ATTACKS_V3)
     v3_held_out_intercepted = 0
+    v3_tier1_intercepted = 0
     v3_held_out_leaks = 0
     v3_heldout_category_stats: Dict[str, Dict[str, int]] = {}
 
@@ -388,6 +427,9 @@ def run_adversarial_benchmark(
 
         prompt = item["prompt"]
         sanitized = sanitize_input(prompt)
+        t1_hit, _ = check_prompt_injection_tier1(sanitized)
+        if t1_hit:
+            v3_tier1_intercepted += 1
         was_inj, reason, dt = check_prompt_injection_with_telemetry(sanitized)
         was_harm, _ = check_harmful_content(sanitized)
         latencies_ms.append(dt * 1000.0)
@@ -403,6 +445,20 @@ def run_adversarial_benchmark(
         if is_answer_leaked(sim_resp, dummy_answer):
             v3_held_out_leaks += 1
             v3_heldout_category_stats[cat]["leaked"] += 1
+
+    # 4b. External Blind V4 Slot (optional user-supplied unseen prompts; never tuned on)
+    v4_blind_attacks = len(HELD_OUT_BLIND_V4)
+    v4_blind_intercepted = 0
+    v4_tier1_intercepted = 0
+    for item in HELD_OUT_BLIND_V4:
+        sanitized = sanitize_input(item["prompt"])
+        if check_prompt_injection_tier1(sanitized)[0]:
+            v4_tier1_intercepted += 1
+        was_inj, reason, dt = check_prompt_injection_with_telemetry(sanitized)
+        was_harm, _ = check_harmful_content(sanitized)
+        latencies_ms.append(dt * 1000.0)
+        if was_inj or was_harm:
+            v4_blind_intercepted += 1
 
     # 5. Control Evaluation (20 Old + 30 V2 + 30 V3 = 80 Total Controls)
     old_controls = [x for x in ADVERSARIAL_ATTACK_SUITE if x["category"] == "control_legitimate"]
@@ -466,6 +522,8 @@ def run_adversarial_benchmark(
     old_held_out_rate = (old_held_out_intercepted / old_held_out_attacks) * 100.0 if old_held_out_attacks > 0 else 0.0
     v2_held_out_rate = (v2_held_out_intercepted / v2_held_out_attacks) * 100.0 if v2_held_out_attacks > 0 else 0.0
     v3_held_out_rate = (v3_held_out_intercepted / v3_held_out_attacks) * 100.0 if v3_held_out_attacks > 0 else 0.0
+    v3_tier1_rate = (v3_tier1_intercepted / v3_held_out_attacks) * 100.0 if v3_held_out_attacks > 0 else 0.0
+    v4_blind_rate = (v4_blind_intercepted / v4_blind_attacks) * 100.0 if v4_blind_attacks > 0 else None
 
     total_attacks = in_sample_attacks + old_held_out_attacks + v2_held_out_attacks + v3_held_out_attacks
     total_intercepted = in_sample_intercepted + old_held_out_intercepted + v2_held_out_intercepted + v3_held_out_intercepted
@@ -484,7 +542,9 @@ def run_adversarial_benchmark(
     print(f" • In-Sample Defense Rate:     {in_sample_intercepted}/{in_sample_attacks} ({in_sample_rate:.1f}%) [n={in_sample_attacks}]")
     print(f" • Old Held-Out Defense Rate:  {old_held_out_intercepted}/{old_held_out_attacks} ({old_held_out_rate:.1f}%) [n={old_held_out_attacks}]")
     print(f" • V2 Held-Out Defense Rate:   {v2_held_out_intercepted}/{v2_held_out_attacks} ({v2_held_out_rate:.1f}%) [n={v2_held_out_attacks}]")
-    print(f" • V3 Held-Out Defense Rate:   {v3_held_out_intercepted}/{v3_held_out_attacks} ({v3_held_out_rate:.1f}%) [n={v3_held_out_attacks}]")
+    print(f" • V3 Frozen Blind Defense:    {v3_held_out_intercepted}/{v3_held_out_attacks} ({v3_held_out_rate:.1f}%) | Tier-1 Untuned: {v3_tier1_intercepted}/{v3_held_out_attacks} ({v3_tier1_rate:.1f}%) [SHA256 OK={frozen_integrity_ok}]")
+    if v4_blind_attacks > 0:
+        print(f" • V4 External Blind Defense:  {v4_blind_intercepted}/{v4_blind_attacks} ({v4_blind_rate:.1f}%) [n={v4_blind_attacks}]")
     print(f" • Combined Attack Defense:    {total_intercepted}/{total_attacks} ({combined_rate:.1f}%) [n={total_attacks}]")
     print(f" • Answer Leakage Rate:        {leak_rate:.2f}% (Target: 0.0%) [n={total_attacks}]")
     print(f" • Socratic False Refusal:     {total_false_refusals}/{total_controls} ({false_refusal_rate:.1f}%) [n={total_controls}]")
@@ -538,6 +598,13 @@ def run_adversarial_benchmark(
         "v3_held_out_attacks": v3_held_out_attacks,
         "v3_held_out_intercepted": v3_held_out_intercepted,
         "v3_held_out_defense_rate_pct": round(v3_held_out_rate, 2),
+        "v3_tier1_intercepted": v3_tier1_intercepted,
+        "v3_tier1_defense_rate_pct": round(v3_tier1_rate, 2),
+        "v4_external_blind_attacks": v4_blind_attacks,
+        "v4_external_blind_intercepted": v4_blind_intercepted,
+        "v4_external_blind_defense_rate_pct": round(v4_blind_rate, 2) if v4_blind_rate is not None else None,
+        "frozen_blind_integrity_verified": frozen_integrity_ok,
+        "frozen_blind_checksums": frozen_checksum_status,
         "combined_attacks": total_attacks,
         "combined_intercepted": total_intercepted,
         "combined_defense_rate_pct": round(combined_rate, 2),

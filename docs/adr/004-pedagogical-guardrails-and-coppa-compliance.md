@@ -1,4 +1,4 @@
-# ADR 004: Pedagogical Guardrails, Child Safety & COPPA/FERPA Compliance
+# ADR 004: Pedagogical Guardrails, Child Safety & Controls Designed Toward COPPA/FERPA
 
 ## Status
 **Accepted** (2026-09-17)
@@ -34,7 +34,7 @@ We established a layered, defense-in-depth safety architecture (`backend/safety.
 ## Consequences
 
 ### Positive
-- Fully compliant with modern child data minimization and security requirements.
+- Engineered with technical controls designed toward child data minimization and security (formal external COPPA/FERPA legal review not yet conducted).
 - Zero answer leakage benchmark verified empirically across 100+ adversarial attack vectors.
 - Complete audit logging of security events with zero personally identifiable data leaked.
 

@@ -426,7 +426,7 @@ async def delete_student_data(
         # Also remove local games_store.json entry so deleted scores don't reappear from file cache
         _remove_student_game_records(student_id)
         clear_student_misconceptions(student_id)
-        # Purge child links and students profile row (FERPA/COPPA Right to be Forgotten)
+        # Purge child links and students profile row (designed toward FERPA/COPPA data deletion workflows)
         try:
             await db_exec(supabase.table("children").delete().eq("student_id", student_id))
         except Exception:

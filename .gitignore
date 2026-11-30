@@ -40,6 +40,7 @@ frontend/playwright-report/
 backend/data/*.json
 backend/data/*.tmp
 backend/data/sessions/
+backend/data/traces/
 data/children_store.json
 data/*_backup.json
 !backend/data/.gitkeep

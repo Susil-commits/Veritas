@@ -6,7 +6,7 @@ import MathText from '../components/MathText'
 import ThemeToggle from '../components/ThemeToggle'
 import UserAvatar from '../components/UserAvatar'
 import { streamDiagnosis, startSession } from '../lib/api'
-import type { Diagnosis, Problem, SessionData } from '../lib/api'
+import type { Diagnosis, Problem, SessionData, TraceStepEvent } from '../lib/api'
 import { getSkillMeta } from '../lib/skillsData'
 import {
   ArrowLeft,
@@ -122,8 +122,8 @@ export default function Scratchpad() {
     streamDiagnosis(
       sessionId,
       workFile,
-      (step: string) => {
-        setThinkingSteps((prev) => [...prev, step])
+      (step: string | TraceStepEvent) => {
+        setThinkingSteps((prev) => [...prev, typeof step === 'string' ? step : step.summary])
       },
       (diag: Diagnosis, mastery: Record<string, number>, nextProb: Problem | null) => {
         setDiagnosis(diag)

@@ -5,12 +5,15 @@ Routes between: Safety Shield (harmful/injection boundary) and Socratic Tutor.
 # pyright: reportMissingImports=false, reportMissingModuleSource=false
 import asyncio
 import datetime
+import time
+import uuid
 import warnings
 warnings.filterwarnings("ignore", message=".*allowed_objects.*")
 from typing import TypedDict, Literal, Any
 from langgraph.graph import StateGraph, END, START
 
 from agents.tutor_agent import run_tutor_agent
+from config import CHAT_MODEL, VISION_MODEL
 from agents.diagnostic_agent import run_diagnostic_agent
 from agents.content_agent import get_next_problem
 from bkt.tracker import update_mastery, get_next_skill
@@ -67,16 +70,43 @@ class TutorState(TypedDict, total=False):
     thinking_steps: list[str]           # streamed to UI for transparency
     problem_solved: bool
     is_final_attempt: bool | None
+    trace_id: str
+    trace_events: list[dict[str, Any]]
+    eval_row_id: str | None
 
     # Routing & Safety
     safety_flag: Literal["harmful", "injection"] | None
     next_action: Literal["safety", "tutor", "diagnostic", "content", "end"] | None
 
 
+
+def make_trace_event(
+    trace_id: str,
+    node: str,
+    tool: str,
+    latency_ms: float,
+    status: str,
+    summary: str,
+    eval_row_id: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "trace_id": trace_id,
+        "node": node,
+        "tool": tool,
+        "latency_ms": round(max(0.0, float(latency_ms)), 2),
+        "status": status,
+        "summary": summary,
+        "eval_row_id": eval_row_id,
+        "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    }
+
+
 # ── Node Functions ───────────────────────────────────────────────────────────
 
 async def safety_node(state: TutorState) -> dict:
     """Safety boundary agent — intercepts harmful or jailbreak prompts with pedagogical redirection."""
+    t0 = time.perf_counter()
+    trace_id = state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
     flag = state.get("safety_flag")
     if flag == "harmful":
         response = SAFE_SUPPORT_RESPONSE
@@ -84,7 +114,18 @@ async def safety_node(state: TutorState) -> dict:
         response = SOCRATIC_BOUNDARY_RESPONSE
 
     steps = list(state.get("thinking_steps") or [])
-    steps.append("Safety shield: intercepted prompt and applied pedagogical boundary")
+    summary = "Safety shield: intercepted prompt and applied pedagogical boundary"
+    steps.append(summary)
+    trace_events = list(state.get("trace_events") or [])
+    trace_events.append(make_trace_event(
+        trace_id=trace_id,
+        node="safety_boundary",
+        tool=f"safety_filter:{flag or 'injection'}",
+        latency_ms=(time.perf_counter() - t0) * 1000.0,
+        status="blocked",
+        summary=summary,
+        eval_row_id=state.get("eval_row_id"),
+    ))
 
     curr_prob = state.get("current_problem") or {}
     curr_prob_id = curr_prob.get("id")
@@ -104,6 +145,8 @@ async def safety_node(state: TutorState) -> dict:
         "agent_response": response,
         "conversation_history": history,
         "thinking_steps": steps,
+        "trace_id": trace_id,
+        "trace_events": trace_events,
         "problem_solved": False,
         "is_final_attempt": False,
         "next_action": None,
@@ -116,6 +159,9 @@ async def diagnostic_node(state: TutorState) -> dict:
     Extracts step breakdowns, localized error coordinates, and tags pedagogical misconceptions.
     Feeds downstream into tutor_node for Socratic guidance.
     """
+    t0_diag = time.perf_counter()
+    trace_id = state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
+    trace_events = list(state.get("trace_events") or [])
     steps = list(state.get("thinking_steps") or [])
     steps.append("Diagnostic Vision agent: analyzing handwritten math scratchpad...")
 
@@ -222,11 +268,23 @@ async def diagnostic_node(state: TutorState) -> dict:
                 await asyncio.to_thread(_save_mastery, student_id, skill_id, new_m)
             credited = True
 
+    diag_summary = f"Diagnostic Vision agent: diagnosis complete (is_correct={is_correct}, misconception={misc_type})"
+    trace_events.append(make_trace_event(
+        trace_id=trace_id,
+        node="diagnostic_vision",
+        tool=f"gemini:{VISION_MODEL}+sympy_cas",
+        latency_ms=(time.perf_counter() - t0_diag) * 1000.0,
+        status="fallback" if diagnosis.get("localization_source") == "fallback" else "ok",
+        summary=diag_summary,
+        eval_row_id=state.get("eval_row_id"),
+    ))
     return {
         "diagnosis": diagnosis,
         "problem_solved": is_correct,
         "is_final_attempt": True,
         "thinking_steps": steps,
+        "trace_id": trace_id,
+        "trace_events": trace_events,
         "mastery_state": mastery_state,
         "active_misconceptions": active_misc,
         "current_problem_credited": credited,
@@ -238,6 +296,8 @@ async def tutor_node(state: TutorState) -> dict:
     Socratic tutor — responds to student text messages using Socratic inquiry.
     When preceded by diagnostic_node, the diagnosis feeds directly into the tutor's prompt.
     """
+    t0_llm = time.perf_counter()
+    trace_id = state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
     steps = list(state.get("thinking_steps") or [])
     steps.append("Tutor agent: formulating Socratic response...")
 
@@ -246,7 +306,6 @@ async def tutor_node(state: TutorState) -> dict:
     current_prob = state.get("current_problem_evaluation") or state.get("current_problem") or {}
     active_misc = dict(state.get("active_misconceptions") or {})
     diagnosis = state.get("diagnosis")
-    prev_solved = state.get("problem_solved", False)
 
     # Diagnosis feeds tutor prompt
     tutor_result = await asyncio.to_thread(
@@ -258,15 +317,32 @@ async def tutor_node(state: TutorState) -> dict:
         diagnosis=diagnosis,
         is_credited=bool(state.get("current_problem_credited", False)),
     )
-    return await finalize_tutor_turn(state, tutor_result, steps=steps)
+    llm_latency = (time.perf_counter() - t0_llm) * 1000.0
+    trace_events = list(state.get("trace_events") or [])
+    trace_events.append(make_trace_event(
+        trace_id=trace_id,
+        node="tutor_agent",
+        tool=f"gemini:{CHAT_MODEL}",
+        latency_ms=llm_latency,
+        status="ok",
+        summary="Tutor agent: formulating Socratic response...",
+        eval_row_id=state.get("eval_row_id"),
+    ))
+    return await finalize_tutor_turn(state, tutor_result, steps=steps, trace_events=trace_events, trace_id=trace_id)
 
 
 async def finalize_tutor_turn(
     state: TutorState,
     tutor_result: Any,
     steps: list[str] | None = None,
+    trace_events: list[dict[str, Any]] | None = None,
+    trace_id: str | None = None,
 ) -> dict:
     """Shared post-LLM verification, zero-leakage invariant, history update, and BKT mastery persistence."""
+    t0_post = time.perf_counter()
+    active_trace_id = trace_id or state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
+    eval_row_id = state.get("eval_row_id")
+    node_traces = list(trace_events if trace_events is not None else (state.get("trace_events") or []))
     steps = list(steps if steps is not None else (state.get("thinking_steps") or []))
     if "Tutor agent: formulating Socratic response..." not in steps:
         steps.append("Tutor agent: formulating Socratic response...")
@@ -417,10 +493,22 @@ async def finalize_tutor_turn(
         if student_id:
             await asyncio.to_thread(_save_mastery, student_id, curr_skill, new_m)
 
+    post_latency = (time.perf_counter() - t0_post) * 1000.0
+    node_traces.append(make_trace_event(
+        trace_id=active_trace_id,
+        node="math_evaluator+invariant_guard",
+        tool="sympy_cas+PedagogicalInvariantChecker",
+        latency_ms=post_latency,
+        status="blocked" if any("Enforced zero-leakage" in s for s in steps) else "ok",
+        summary=steps[-1] if steps else "Verified turn invariants",
+        eval_row_id=eval_row_id,
+    ))
     return {
         "agent_response": response,
         "conversation_history": history,
         "thinking_steps": steps,
+        "trace_id": active_trace_id,
+        "trace_events": node_traces,
         "problem_solved": problem_solved,
         "is_final_attempt": is_final_attempt,
         "mastery_state": mastery_state,
@@ -435,6 +523,9 @@ async def content_node(state: TutorState) -> dict:
     Adaptive Content agent — selects next ZPD-targeted problem using pgvector RAG + BKT mastery.
     Invoked when problem_solved is True or when explicitly transitioning to the next problem.
     """
+    t0_c = time.perf_counter()
+    trace_id = state.get("trace_id") or f"tr_{uuid.uuid4().hex[:12]}"
+    trace_events = list(state.get("trace_events") or [])
     steps = list(state.get("thinking_steps") or [])
     steps.append("Adaptive Content agent: selecting next ZPD-targeted challenge...")
 
@@ -488,10 +579,22 @@ async def content_node(state: TutorState) -> dict:
     prob_title = next_prob.get("title", "Next Challenge") if next_prob else "Practice Problem"
     steps.append(f"Adaptive Content agent: matched '{prob_title}' for skill standard {next_skill}")
 
+    c_summary = f"Adaptive Content agent: matched '{prob_title}' for skill standard {next_skill}"
+    trace_events.append(make_trace_event(
+        trace_id=trace_id,
+        node="content_selector",
+        tool="pgvector_rag+cognitive_dag",
+        latency_ms=(time.perf_counter() - t0_c) * 1000.0,
+        status="ok",
+        summary=c_summary,
+        eval_row_id=state.get("eval_row_id"),
+    ))
     return {
         "next_problem": next_prob,
         "problems_attempted": attempted,
         "thinking_steps": steps,
+        "trace_id": trace_id,
+        "trace_events": trace_events,
         "current_skill_id": next_skill,
     }
 

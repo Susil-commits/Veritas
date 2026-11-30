@@ -578,6 +578,46 @@ def evict_student_sessions(student_id: str) -> None:
 
 
 
+def _persist_trace_eval_record(trace_id: str, record: dict[str, Any]) -> None:
+    try:
+        if redis_service.is_connected:
+            redis_service.set_json(f"veritas:trace:{trace_id}", record, ex=86400 * 7)
+    except Exception:
+        pass
+    try:
+        traces_dir = DATA_DIR / "traces"
+        traces_dir.mkdir(parents=True, exist_ok=True)
+        tmp = traces_dir / f"{trace_id}.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(record, f, separators=(",", ":"))
+        tmp.replace(traces_dir / f"{trace_id}.json")
+    except Exception as e:
+        print(f"[WARN] SessionManager: Failed to write trace record {trace_id}: {e}")
+
+
+def get_trace_eval_record(trace_id: str) -> dict[str, Any] | None:
+    clean_tid = "".join(ch for ch in str(trace_id or "") if ch.isalnum() or ch in ("_", "-"))[:64]
+    if not clean_tid:
+        return None
+    try:
+        if redis_service.is_connected:
+            cached = redis_service.get_json(f"veritas:trace:{clean_tid}")
+            if isinstance(cached, dict):
+                return cached
+    except Exception:
+        pass
+    trace_file = DATA_DIR / "traces" / f"{clean_tid}.json"
+    if trace_file.exists():
+        try:
+            with open(trace_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
+    return None
+
+
 def record_session_event(
     session_id: str,
     student_id: str,
@@ -585,11 +625,17 @@ def record_session_event(
     attempt_text: str | None,
     is_correct: bool | None,
     agent_response: str | None,
-) -> None:
+    trace_id: str | None = None,
+    node_traces: list[dict[str, Any]] | None = None,
+    eval_row_id: str | None = None,
+) -> str:
     """
-    Record an interaction event (student thought, diagnostic result, tutor response) into `session_events`.
-    Guarantees event persistence for audit log, parent dashboard, and state rehydration.
+    Record an interaction event (student thought, diagnostic result, tutor response) into `session_events`
+    and persist its linked trace-to-eval record. Returns the authoritative `eval_row_id`.
     """
+    resolved_trace_id = trace_id or f"tr_{uuid.uuid4().hex[:12]}"
+    resolved_eval_id = eval_row_id or f"ev_{uuid.uuid4().hex[:12]}"
+
     try:
         supabase = get_supabase()
         clean_prob_id = None
@@ -609,15 +655,40 @@ def record_session_event(
             "agent_response": agent_response,
         }
         try:
-            supabase.table("session_events").insert(payload).execute()
+            ins_res = supabase.table("session_events").insert(payload).execute()
         except Exception as insert_err:
             if clean_prob_id is not None and ("foreign key" in str(insert_err).lower() or "fkey" in str(insert_err).lower()):
                 payload["problem_id"] = None
-                supabase.table("session_events").insert(payload).execute()
+                ins_res = supabase.table("session_events").insert(payload).execute()
             else:
                 raise insert_err
+        rows = getattr(ins_res, "data", None) or []
+        if rows and isinstance(rows[0], dict) and rows[0].get("id") is not None:
+            resolved_eval_id = str(rows[0]["id"])
     except Exception as e:
         print(f"[WARN] SessionManager: Failed to insert session event: {e}")
+
+    linked_nodes = [
+        {**ev, "eval_row_id": resolved_eval_id, "trace_id": ev.get("trace_id") or resolved_trace_id}
+        for ev in (node_traces or [])
+        if isinstance(ev, dict)
+    ]
+    _persist_trace_eval_record(
+        resolved_trace_id,
+        {
+            "trace_id": resolved_trace_id,
+            "eval_row_id": resolved_eval_id,
+            "session_id": session_id,
+            "student_id": student_id,
+            "problem_id": str(problem_id) if problem_id else None,
+            "attempt_text": attempt_text,
+            "is_correct": is_correct,
+            "agent_response": agent_response,
+            "node_traces": linked_nodes,
+            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        },
+    )
+    return resolved_eval_id
 
 
 def _load_misconceptions_from_disk() -> dict[str, dict[str, Any]]:

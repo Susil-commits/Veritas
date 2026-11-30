@@ -936,7 +936,7 @@ def strip_image_exif(file_bytes: bytes) -> bytes:
     """
     Strips EXIF metadata (GPS location coordinates, camera serial numbers, device model,
     timestamps) from uploaded student handwritten work and avatars.
-    Protects minor privacy and prevents physical location leakage under COPPA & FERPA.
+    Designed toward minor privacy and preventing physical location leakage (COPPA/FERPA data-minimization goal; not formally audited).
     Returns sanitized image bytes.
     """
     if not file_bytes:
@@ -1019,7 +1019,7 @@ _STUDENT_NAME_PATTERN = re.compile(
 
 def redact_pii(text: str) -> Tuple[str, Dict[str, str]]:
     """
-    Enterprise Zero-PII Anonymization Layer (FERPA / COPPA Compliance).
+    Zero-PII Anonymization Layer (designed toward FERPA / COPPA data minimization; not formally audited).
     Redacts student personal data (emails, phone numbers, SSNs, full names)
     before prompts are passed to external LLMs.
     Guarantees:
